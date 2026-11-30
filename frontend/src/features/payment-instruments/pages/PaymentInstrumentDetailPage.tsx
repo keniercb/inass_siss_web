@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Link2, GitBranch } from 'lucide-react';
 import { usePermiso } from '@/hooks/use-permiso';
-import { usePaymentInstrument } from '../api/queries';
+import { usePaymentInstrument, useInstrumentPayments } from '../api/queries';
 import type { InstrumentStatus } from '../api/schemas';
 import { Button } from '@/components/ui/Button';
 import { formatDate, formatCUP, cn } from '@/lib/utils';
@@ -31,6 +31,7 @@ export function PaymentInstrumentDetailPage() {
   const { t } = useTranslation('payment-instruments');
   const { t: tc } = useTranslation('common');
   const { t: tp } = useTranslation('pensioners');
+  const { t: tpay } = useTranslation('payments');
   const can = usePermiso();
   const navigate = useNavigate();
 
@@ -38,6 +39,13 @@ export function PaymentInstrumentDetailPage() {
   const [transitionOpen, setTransitionOpen] = useState(false);
 
   const { data: instrument, isLoading, isError } = usePaymentInstrument(id);
+  // Pagos del ledger vinculables: GET /payments?pensioner_id=…&status=provitional|expired
+  // según el tipo del instrumento (el backend filtra; el frontend no replica la consulta).
+  const { data: linkedData, isLoading: isLoadingPayments } = useInstrumentPayments(
+    instrument?.pensioner_id,
+    instrument?.type,
+  );
+  const linkedPayments = linkedData?.data ?? [];
   const canManage = can('payments.manage');
 
   if (isLoading) {
@@ -96,12 +104,15 @@ export function PaymentInstrumentDetailPage() {
         <Field label={t('detail.fields.created_at')} value={instrument.created_at ? formatDate(instrument.created_at) : '—'} />
       </div>
 
-      {/* Pagos vinculados */}
+      {/* Pagos vinculados — listados desde GET /payments con pensioner_id del
+          instrumento y el estado que exige su tipo (provitional | expired) */}
       <div className="bg-card rounded-lg border border-border overflow-hidden">
         <div className="px-4 py-2 bg-muted text-xs font-medium uppercase tracking-wider text-muted-foreground">
           {t('detail.associated_payments.title')}
         </div>
-        {instrument.associated_payments.length === 0 ? (
+        {isLoadingPayments ? (
+          <div className="px-4 py-6 text-center text-muted-foreground text-sm">{tc('status.loading')}…</div>
+        ) : linkedPayments.length === 0 ? (
           <div className="px-4 py-6 text-center text-muted-foreground text-sm">{t('detail.associated_payments.empty')}</div>
         ) : (
           <table className="w-full text-sm">
@@ -114,13 +125,13 @@ export function PaymentInstrumentDetailPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {instrument.associated_payments.map((p) => (
+              {linkedPayments.map((p) => (
                 <tr key={p.id} className="hover:bg-muted/50 transition-colors">
                   <td className="px-4 py-2 font-mono text-xs text-muted-foreground">#{p.id}</td>
-                  <td className="px-4 py-2 font-mono">{p.period}</td>
-                  <td className="px-4 py-2 text-right font-mono tabular-nums">{formatCUP(Number(p.amount))}</td>
+                  <td className="px-4 py-2 font-mono">{p.payment?.period ?? '—'}</td>
+                  <td className="px-4 py-2 text-right font-mono tabular-nums">{p.amount != null ? formatCUP(Number(p.amount)) : '—'}</td>
                   <td className="px-4 py-2">
-                    <span className={cn('badge', LEDGER_STATUS_BADGE[p.status] ?? '')}>{p.status}</span>
+                    <span className={cn('badge', LEDGER_STATUS_BADGE[p.status ?? 'pending'] ?? '')}>{tpay(`list.status.${p.status ?? 'pending'}`)}</span>
                   </td>
                 </tr>
               ))}
@@ -129,7 +140,14 @@ export function PaymentInstrumentDetailPage() {
         )}
       </div>
 
-      {associateOpen && <AssociatePaymentModal instrumentId={id} onClose={() => setAssociateOpen(false)} />}
+      {associateOpen && instrument && (
+        <AssociatePaymentModal
+          instrumentId={id}
+          pensionerId={instrument.pensioner_id}
+          type={instrument.type}
+          onClose={() => setAssociateOpen(false)}
+        />
+      )}
       {transitionOpen && instrument && (
         <PaymentInstrumentTransitionModal instrumentId={id} currentStatus={instrument.status} onClose={() => setTransitionOpen(false)} />
       )}

@@ -56,6 +56,8 @@ export function useAssociateInstrumentPayment(id: number | string) {
     onSuccess: (data) => {
       qc.setQueryData(['payment-instruments', 'detail', id], data);
       qc.invalidateQueries({ queryKey: ['payment-instruments', 'list'] });
+      // El listado de pagos vinculados de la ficha lee GET /payments — refrescar
+      qc.invalidateQueries({ queryKey: ['payments', 'list'] });
       toast.success(t('associate.success'));
     },
     onError: (err: unknown) => {

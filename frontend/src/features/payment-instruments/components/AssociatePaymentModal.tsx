@@ -4,27 +4,37 @@ import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useAssociateInstrumentPayment } from '../api/mutations';
+import { ledgerStatusForType } from '../api/queries';
+import type { PaymentInstrument } from '../api/schemas';
 import { http } from '@/lib/http';
 
 interface LedgerPaymentOption {
   id: number;
-  period?: string;
-  amount?: string;
-  status?: string;
+  payment?: { period?: string | null };
+  amount?: string | null;
+  status?: string | null;
 }
 
 /**
  * Modal para asociar un pago del ledger al instrumento.
  * Disponible solo en estado `created` (el botón se oculta fuera de ese estado).
  *
- * Compatibilidad de estado del ledger con el tipo del instrumento la valida
- * el backend (422/428); el frontend lista los pagos y no filtra por negocio.
+ * Los candidatos salen de GET /payments filtrados por el BACKEND con el
+ * pensionado del instrumento y el estado que exige su tipo (Task 89/D-8901:
+ * «Pago provisional» toma pagos provitional, «Cheque electrónico» pagos
+ * expired) — el endpoint no tiene búsqueda por texto, el filtro por display
+ * del query es UI. La compatibilidad restante (422/409/428) la valida el
+ * backend al asociar.
  */
 export function AssociatePaymentModal({
   instrumentId,
+  pensionerId,
+  type,
   onClose,
 }: {
   instrumentId: number | string;
+  pensionerId?: number;
+  type?: PaymentInstrument['type'];
   onClose: () => void;
 }) {
   const { t } = useTranslation('payment-instruments');
@@ -51,13 +61,24 @@ export function AssociatePaymentModal({
             onChange={(v) => setPaymentId(Number(v) || 0)}
             loadOptions={async (q) => {
               const r = await http.get<{ data: LedgerPaymentOption[] }>('/payments', {
-                params: { per_page: 100, ...(q && { search: q }) },
+                params: {
+                  per_page: 100,
+                  ...(pensionerId != null && { pensioner_id: pensionerId }),
+                  ...(type && { status: ledgerStatusForType(type) }),
+                },
               });
-              return (r.data.data ?? []).map((p) => ({
-                value: p.id,
-                label: `${p.period ?? ''} · ${p.amount ?? ''}`,
-                secondary: `${p.status ?? ''} · #${p.id}`,
-              }));
+              const needle = q.trim().toLowerCase();
+              return (r.data.data ?? [])
+                .map((p) => ({
+                  value: p.id,
+                  label: `${p.payment?.period ?? '—'} · ${p.amount ?? '—'}`,
+                  secondary: `${p.status ?? ''} · #${p.id}`,
+                }))
+                .filter((o) =>
+                  !needle ||
+                  o.label.toLowerCase().includes(needle) ||
+                  o.secondary.toLowerCase().includes(needle)
+                );
             }}
             placeholder={tc('actions.select')}
             required

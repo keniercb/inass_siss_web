@@ -409,18 +409,17 @@ function PensionerPaymentsTab({ pensionerId, t, tc }: { pensionerId: string; t: 
   const [filterMonth, setFilterMonth] = useState<string>('');
   const [filterStatus, setFilterStatus] = useState<string>('');
 
-  // Cargar TODOS los pagos del pensionado — filtramos en cliente por pensioner_id
-  // El endpoint GET /payments no filtra por pensioner_id directamente en el mock,
-  // pero en producción el backend podría soportarlo. Cargamos una página amplia.
+  // El filtrado por pensionado lo hace el BACKEND vía GET /payments?pensioner_id=…
+  // (contrato real del endpoint) — el frontend no replica la consulta en cliente.
   const { data, isLoading } = usePayments({
     per_page: 100,
+    pensioner_id: Number(pensionerId),
     year: filterYear ? Number(filterYear) : undefined,
     month: filterMonth ? Number(filterMonth) : undefined,
     status: filterStatus || undefined,
   });
 
-  // Filtrar por pensioner_id en cliente (el endpoint no lo soporta en el mock)
-  const allPayments = (data?.data ?? []).filter((p) => String(p.pensioner_id) === String(pensionerId));
+  const allPayments = data?.data ?? [];
   // Ordenar cronológicamente de mayor a menor fecha (created_at DESC)
   allPayments.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
 
@@ -456,7 +455,9 @@ function PensionerPaymentsTab({ pensionerId, t, tc }: { pensionerId: string; t: 
             options={[
               { value: '', label: 'Todos' },
               { value: 'pending', label: tp('list.status.pending') },
+              { value: 'provitional', label: tp('list.status.provitional') },
               { value: 'paid', label: tp('list.status.paid') },
+              { value: 'expired', label: tp('list.status.expired') },
               { value: 'cancelled', label: tp('list.status.cancelled') },
             ]}
             placeholder="Todos"
