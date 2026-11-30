@@ -148,6 +148,106 @@ const payments = new Map<number, PensionerPayment>([
   } as PensionerPayment],
 ]);
 
+// Seeds 7-10 (añadidos tras la construcción del Map porque reutilizan las
+// proyecciones de los seeds 2 y 6): pagos por pensionado en el estado que
+// exige el TIPO del instrumento de pago (Task 89/D-8901-D-8905: provisional
+// toma provitional, cheque electrónico toma expired) — alimentan el listado
+// de la ficha del instrumento, que consulta GET /payments?pensioner_id=…&status=…
+payments.set(7, {
+  id: 7,
+  pensioner_id: 2,
+  pensioner: payments.get(2)?.pensioner as never,
+  payment: buildPayment(107, 'tarjeta magnetica', 2026, 9),
+  bank_control: payments.get(2)?.bank_control as never,
+  agency: payments.get(2)?.agency as never,
+  account: payments.get(2)?.account as never,
+  amount: '2800.00',
+  status: 'provitional',
+  paid_at: null,
+  paid_on: null,
+  valid_from: '2026-09-01',
+  payment_day: '2026-09-15',
+  set_provitional_at: '2026-10-01',
+  set_expired_at: '2026-11-01',
+  created_at: '2026-09-01T00:00:00Z',
+  updated_at: '2026-10-01T00:06:00Z',
+} as PensionerPayment);
+payments.set(8, {
+  id: 8,
+  pensioner_id: 3,
+  pensioner: payments.get(6)?.pensioner as never,
+  payment: buildPayment(108, 'tarjeta magnetica', 2026, 8),
+  bank_control: null,
+  agency: null,
+  account: null,
+  amount: '4100.00',
+  status: 'expired',
+  paid_at: null,
+  paid_on: null,
+  valid_from: '2026-08-01',
+  payment_day: '2026-08-15',
+  set_provitional_at: '2026-09-01',
+  set_expired_at: '2026-10-01',
+  created_at: '2026-08-01T00:00:00Z',
+  updated_at: '2026-10-01T00:11:00Z',
+} as PensionerPayment);
+payments.set(9, {
+  id: 9,
+  pensioner_id: 4,
+  pensioner: { id: 4, person: { id: 14, identity_number: '70031256789', first_name: 'Miguel', first_surname: 'Torres' } as never, amount: '2900.00' } as never,
+  payment: buildPayment(109, 'tarjeta magnetica', 2026, 10),
+  bank_control: null,
+  agency: null,
+  account: null,
+  amount: '2900.00',
+  status: 'provitional',
+  paid_at: null,
+  paid_on: null,
+  valid_from: '2026-10-01',
+  payment_day: '2026-10-15',
+  set_provitional_at: '2026-11-01',
+  set_expired_at: '2026-12-01',
+  created_at: '2026-10-01T00:00:00Z',
+  updated_at: '2026-11-01T00:00:00Z',
+} as PensionerPayment);
+payments.set(10, {
+  id: 10,
+  pensioner_id: 5,
+  pensioner: { id: 5, person: { id: 15, identity_number: '81030547891', first_name: 'Elena', first_surname: 'Castro' } as never, amount: '3350.00' } as never,
+  payment: buildPayment(110, 'nomina electronica', 2026, 10),
+  bank_control: null,
+  agency: null,
+  account: null,
+  amount: '3350.00',
+  status: 'expired',
+  paid_at: null,
+  paid_on: null,
+  valid_from: '2026-10-01',
+  payment_day: '2026-10-15',
+  set_provitional_at: '2026-11-01',
+  set_expired_at: '2026-12-01',
+  created_at: '2026-10-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+} as PensionerPayment);
+
+/**
+ * Map de pagos del ledger expuesto para los mocks de instrumentos de pago:
+ * POST /payment-instruments/{id}/payments valida contra las filas REALES
+ * (ownership + estado según tipo) para que el flujo sea coherente con el
+ * listado que la ficha lee de GET /payments.
+ */
+export const paymentRows = payments;
+
+/** Proyección {id, period, amount, status} del pago (associated_payments). */
+export function ledgerSnapshot(p: PensionerPayment) {
+  return {
+    id: p.id as number,
+    period: (p.payment?.period as string | undefined) ?? '',
+    amount: (p.amount as string | undefined) ?? '0.00',
+    status: (p.status as string | undefined) ?? 'pending',
+  };
+}
+
 let nextPaymentId = 1000;
 let nextPaymentAnchorId = 2000;
 

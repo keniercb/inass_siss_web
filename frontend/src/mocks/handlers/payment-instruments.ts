@@ -1,36 +1,21 @@
 import { http, HttpResponse } from 'msw';
-import type { PaymentInstrument } from '@/features/payment-instruments/api/schemas';
+import type { AssociatedPayment, PaymentInstrument } from '@/features/payment-instruments/api/schemas';
+import { paymentRows, ledgerSnapshot } from './payments';
 
 const API_BASE = 'http://localhost:8000/api/v1';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Fixtures — 5 instrumentos cubriendo los 5 estados y los 2 tipos
+// Fixtures — 5 instrumentos cubriendo los 5 estados y los 2 tipos.
+//
+// Los associated_payments son proyecciones de las filas REALES del map de
+// payments.ts (paymentRows), en el estado que exige el TIPO (Task 89/D-8901:
+// provisional → provitional, cheque electrónico → expired). El listado de la
+// ficha NO lee este payload: consulta GET /payments?pensioner_id=…&status=… —
+// los snapshots solo alimentan la validación append-only del POST.
 // ─────────────────────────────────────────────────────────────────────────────
 
 type InstrumentType = PaymentInstrument['type'];
 type InstrumentStatus = PaymentInstrument['status'];
-
-interface MockLedgerPayment {
-  id: number;
-  period: string;
-  amount: string;
-  status: string;
-}
-
-const LEDGER_PAYMENTS: MockLedgerPayment[] = [
-  { id: 1, period: '2026-11', amount: '3250.00', status: 'pending' },
-  { id: 2, period: '2026-11', amount: '2800.00', status: 'pending' },
-  { id: 3, period: '2026-10', amount: '3250.00', status: 'paid' },
-  { id: 4, period: '2026-10', amount: '2800.00', status: 'paid' },
-  { id: 5, period: '2026-09', amount: '3250.00', status: 'expired' },
-];
-
-/** Lookup no-undefined por id (los fixtures siempre existen). */
-function ledger(id: number): MockLedgerPayment {
-  const found = LEDGER_PAYMENTS.find((p) => p.id === id);
-  if (!found) throw new Error(`LEDGER_PAYMENTS fixture ${id} missing`);
-  return found;
-}
 
 function pensioner(id: number, full_name: string, amount: string) {
   return {
@@ -41,60 +26,68 @@ function pensioner(id: number, full_name: string, amount: string) {
   };
 }
 
+/** Snapshot AssociatedPayment de una fila REAL del ledger (payments.ts). */
+function linked(id: number): AssociatedPayment {
+  const row = paymentRows.get(id);
+  if (!row) throw new Error(`paymentRows fixture ${id} missing`);
+  return ledgerSnapshot(row);
+}
+
 const instruments = new Map<number, PaymentInstrument>([
   [1, {
     id: 1,
     pensioner_id: 1,
-    pensioner: pensioner(1, 'Josefa Martínez Rodríguez', '3250.00'),
-    beneficiary: { id: 21, full_name: 'María Elena Pérez Rodríguez' },
+    pensioner: pensioner(1, 'Josefa Martínez López', '3250.00'),
+    beneficiary: { id: 21, full_name: 'María Elena García Suárez' },
     amount: '3250.00',
     type: 'provisional_payment',
     status: 'created',
     set_expired_at: '2026-12-20',
     paid_at: null,
-    associated_payments: [ledger(1)],
+    associated_payments: [linked(3)],
     created_at: '2026-11-20T10:00:00Z',
     updated_at: null,
   }],
   [2, {
     id: 2,
     pensioner_id: 2,
-    pensioner: pensioner(2, 'Carlos Rodríguez Pérez', '2800.00'),
+    pensioner: pensioner(2, 'Carlos Rodríguez Gómez', '2800.00'),
     beneficiary: { id: 22, full_name: 'Luisa Fernández Gómez' },
-    amount: '5600.00',
+    amount: '2800.00',
     type: 'provisional_payment',
     status: 'pending',
     set_expired_at: '2026-12-25',
     paid_at: null,
-    associated_payments: [ledger(2), ledger(4)],
+    associated_payments: [linked(7)],
     created_at: '2026-11-18T09:00:00Z',
     updated_at: '2026-11-22T14:00:00Z',
   }],
   [3, {
     id: 3,
     pensioner_id: 3,
-    pensioner: pensioner(3, 'Ana Torres López', '4100.00'),
+    pensioner: pensioner(3, 'Lázaro Pérez Rodríguez', '4100.00'),
     beneficiary: { id: 23, full_name: 'Pedro Torres Ruiz' },
     amount: '4100.00',
     type: 'electronic_check',
     status: 'paid',
     set_expired_at: null,
     paid_at: '2026-11-25',
-    associated_payments: [ledger(3)],
+    associated_payments: [linked(8)],
     created_at: '2026-11-10T08:00:00Z',
     updated_at: '2026-11-25T16:30:00Z',
   }],
   [4, {
     id: 4,
     pensioner_id: 4,
-    pensioner: pensioner(4, 'Miguel Sánchez Díaz', '2900.00'),
+    pensioner: pensioner(4, 'Miguel Torres Díaz', '2900.00'),
     beneficiary: { id: 24, full_name: 'Rosa Sánchez Marín' },
+    // Liberado: el vínculo persiste (append-only) pero el amount revierte a 0.00
     amount: '0.00',
     type: 'provisional_payment',
     status: 'expired',
     set_expired_at: '2026-11-15',
     paid_at: null,
-    associated_payments: [],
+    associated_payments: [linked(9)],
     created_at: '2026-10-15T08:00:00Z',
     updated_at: '2026-11-15T00:05:00Z',
   }],
@@ -108,7 +101,7 @@ const instruments = new Map<number, PaymentInstrument>([
     status: 'cancelled',
     set_expired_at: null,
     paid_at: null,
-    associated_payments: [],
+    associated_payments: [linked(10)],
     created_at: '2026-11-05T12:00:00Z',
     updated_at: '2026-11-06T10:00:00Z',
   }],
@@ -199,6 +192,12 @@ export const paymentInstrumentHandlers = [
   }),
 
   // POST /payment-instruments/{id}/payments — asociar pago del ledger
+  // Valida contra las filas REALES de payments.ts (D-8901/D-8905): ownership
+  // (el pago pertenece al pensionado del instrumento → 422), estado exigido
+  // por el TIPO (provisional → provitional, cheque → expired → 428) y
+  // append-only (ya vinculado → 409). El estado del ledger NO se muta en el
+  // mock: el listado de la ficha lee GET /payments con provitional|expired y
+  // debe seguir mostrando el pago asociado.
   http.post(`${API_BASE}/payment-instruments/:id/payments`, async ({ params, request }) => {
     const id = parseInt(params.id as string, 10);
     const inst = instruments.get(id);
@@ -207,24 +206,23 @@ export const paymentInstrumentHandlers = [
       return HttpResponse.json({ message: 'El instrumento debe estar en estado creado para asociar pagos.' }, { status: 422 });
     }
     const body = (await request.json()) as { payment_id?: number };
-    const ledger = LEDGER_PAYMENTS.find((p) => p.id === body.payment_id);
-    if (!ledger) return HttpResponse.json({ message: 'El pago indicado no existe.' }, { status: 404 });
-    const already = inst.associated_payments.some((p) => p.id === ledger.id);
+    const row = paymentRows.get(body.payment_id as number);
+    if (!row) return HttpResponse.json({ message: 'El pago indicado no existe.' }, { status: 404 });
+    if (row.pensioner_id !== inst.pensioner_id) {
+      return HttpResponse.json({ message: 'El pago indicado no pertenece al pensionado del instrumento.' }, { status: 422 });
+    }
+    const already = inst.associated_payments.some((p) => p.id === row.id);
     if (already) {
       return HttpResponse.json({ message: 'El pago ya está vinculado a este instrumento.' }, { status: 409 });
     }
-    // Compatibilidad de estado del ledger con el tipo del instrumento:
-    // provisional_payment requiere pagos pendientes; electronic_check admite pagados.
-    const compatible = inst.type === 'provisional_payment'
-      ? ledger.status === 'pending'
-      : ledger.status === 'paid';
-    if (!compatible) {
+    const requiredStatus = inst.type === 'electronic_check' ? 'expired' : 'provitional';
+    if ((row.status ?? '') !== requiredStatus) {
       return HttpResponse.json({ message: 'El estado del pago no es compatible con el tipo del instrumento.' }, { status: 428 });
     }
     const updated: PaymentInstrument = {
       ...inst,
-      amount: (Number(inst.amount) + Number(ledger.amount)).toFixed(2),
-      associated_payments: [...inst.associated_payments, ledger],
+      amount: (Number(inst.amount) + Number(row.amount ?? 0)).toFixed(2),
+      associated_payments: [...inst.associated_payments, ledgerSnapshot(row)],
       updated_at: new Date().toISOString(),
     };
     instruments.set(id, updated);
