@@ -150,6 +150,9 @@ Módulo de disposición de fondos: «Pago provisional» y «Cheque electrónico�
 - modern-web-guidance v1.0.1: scrollbars estándar, toSorted, ES2023, autoComplete en formularios
 - Fixes UX: pago inicial al aprobar, formatDate off-by-one, toast z-index, menú lateral diseases
 - Fix selects instrumento de pago: labels compuestos con personFullName (lib/utils.ts), q+deceased=false en /people, filtro display en cliente para /pensioners
+- Fix pagos por parámetros de backend (commit cc0644f): solapa Pagos del pensionado y pagos vinculados del instrumento consultan GET /payments con pensioner_id, y en el instrumento además status=provitional|expired según el tipo (ledgerStatusForType) — sin filtrado en frontend
+- Selects sin ids: opciones del select de pensionado (FormModal) y de pago a asociar (AssociatePaymentModal) muestran solo datos de negocio (nombre / período·importe) sin el #id; etiqueta «Pago del ledger» → «Pago a asociar» (es-CU/es-ES, en-US «Ledger payment»); test de regresión AssociatePaymentModal.test.tsx
+- Menú «Pagos y Nóminas» + sidebar i18n: grupo colapsable con submenús Pagos / Instrumentos de pago / Nóminas (hijos filtrados por su propio permiso, padre activo con cualquier hijo activo); todos los labels del sidebar son claves nav.* en common.json — es-CU=es-ES español, en-US inglés
 - Limpieza i18n: sin referencias a Tasks/Doctrinas en textos user-facing
 
 ---

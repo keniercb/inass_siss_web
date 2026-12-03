@@ -76,18 +76,15 @@ export function PaymentInstrumentFormModal({ onClose }: { onClose: () => void })
               const r = await http.get<{ data: PensionerRow[] }>('/pensioners', {
                 params: { per_page: 100, status: 'active' },
               });
+              // Las opciones muestran solo el nombre compuesto — sin el id del
+              // pensionado (el valor del POST sigue siendo p.id).
               const needle = q.trim().toLowerCase();
               return (r.data.data ?? [])
                 .map((p) => ({
                   value: p.id,
-                  label: personFullName(p.person) || `#${p.id}`,
-                  secondary: `#${p.id}`,
+                  label: personFullName(p.person) || '—',
                 }))
-                .filter((o) =>
-                  !needle ||
-                  o.label.toLowerCase().includes(needle) ||
-                  o.secondary.toLowerCase().includes(needle)
-                );
+                .filter((o) => !needle || o.label.toLowerCase().includes(needle));
             }}
             placeholder={tc('actions.select')}
             required
@@ -111,10 +108,12 @@ export function PaymentInstrumentFormModal({ onClose }: { onClose: () => void })
                   ...(q.trim() && { q: q.trim() }),
                 },
               });
+              // El CI es el secundario útil de la beneficiaria; si no tiene,
+              // la opción queda solo con el nombre (sin caer al id numérico).
               return (r.data.data ?? []).map((p) => ({
                 value: p.id,
-                label: personFullName(p) || `#${p.id}`,
-                secondary: p.identity_number ?? `#${p.id}`,
+                label: personFullName(p) || '—',
+                secondary: p.identity_number ?? undefined,
               }));
             }}
             placeholder={tc('actions.select')}
