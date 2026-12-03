@@ -23,8 +23,9 @@ interface LedgerPaymentOption {
  * pensionado del instrumento y el estado que exige su tipo (Task 89/D-8901:
  * «Pago provisional» toma pagos provitional, «Cheque electrónico» pagos
  * expired) — el endpoint no tiene búsqueda por texto, el filtro por display
- * del query es UI. La compatibilidad restante (422/409/428) la valida el
- * backend al asociar.
+ * del query es UI. Las opciones muestran solo datos de negocio (período e
+ * importe), sin el id del pago. La compatibilidad restante (422/409/428) la
+ * valida el backend al asociar.
  */
 export function AssociatePaymentModal({
   instrumentId,
@@ -72,13 +73,8 @@ export function AssociatePaymentModal({
                 .map((p) => ({
                   value: p.id,
                   label: `${p.payment?.period ?? '—'} · ${p.amount ?? '—'}`,
-                  secondary: `${p.status ?? ''} · #${p.id}`,
                 }))
-                .filter((o) =>
-                  !needle ||
-                  o.label.toLowerCase().includes(needle) ||
-                  o.secondary.toLowerCase().includes(needle)
-                );
+                .filter((o) => !needle || o.label.toLowerCase().includes(needle));
             }}
             placeholder={tc('actions.select')}
             required

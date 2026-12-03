@@ -54,8 +54,8 @@ describe('PaymentInstrumentFormModal — selects de pensionado y beneficiaria', 
     }, { timeout: 3000 });
     // El pensionado 2 está suspendido: no aparece con status=active
     expect(screen.queryByText('Rodríguez Carlos')).not.toBeInTheDocument();
-    // El tag #1 sigue como secundario
-    expect(screen.getByText('#1')).toBeInTheDocument();
+    // El id del pensionado ya no se muestra en las opciones (solo el nombre)
+    expect(screen.queryByText('#1')).not.toBeInTheDocument();
   });
 
   it('filtra el pensionado por nombre en el cliente', async () => {

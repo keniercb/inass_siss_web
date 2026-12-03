@@ -77,7 +77,7 @@
   },
   "associate": {
     "title": "Asociar pago al instrumento",
-    "payment": "Pago del ledger",
+    "payment": "Pago a asociar",
     "payment_hint": "Solo pagos con estado compatible con el tipo del instrumento",
     "confirm": "Asociar",
     "success": "Pago asociado correctamente",
