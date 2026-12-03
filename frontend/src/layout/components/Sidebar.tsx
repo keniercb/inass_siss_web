@@ -11,7 +11,16 @@ export function Sidebar() {
   const tienePermiso = usePermiso();
   const { t } = useTranslation('common');
   const collapsed = useUIStore((s) => s.sidebarCollapsed);
-  const items = sidebarConfig.filter((item) => tienePermiso(item.permiso));
+  // Top-level por permiso; los hijos se filtran por el suyo propio y un grupo
+  // sin hijos visibles se oculta (ej. nóminas exige payments.export).
+  const items = sidebarConfig
+    .filter((item) => tienePermiso(item.permiso))
+    .map((item) =>
+      item.children
+        ? { ...item, children: item.children.filter((child) => tienePermiso(child.permiso)) }
+        : item,
+    )
+    .filter((item) => !item.children || item.children.length > 0);
   const location = useLocation();
 
   // Estado local: cuáles submenús están expandidos.
@@ -47,7 +56,7 @@ export function Sidebar() {
         collapsed ? 'w-16' : 'w-64',
       )}
       data-collapsed={collapsed ? 'true' : 'false'}
-      aria-label="Navegación lateral"
+      aria-label={t('nav.aria_label')}
     >
       {/* Header del sidebar */}
       <div className="px-4 py-4 border-b border-white/10 flex items-center justify-center">
@@ -99,8 +108,17 @@ interface SidebarItemRenderProps {
 }
 
 function SidebarItemRender({ item, collapsed, expanded, onToggle, currentPath }: SidebarItemRenderProps) {
+  const { t } = useTranslation('common');
+  // El padre queda activo también cuando la ruta actual pertenece a un hijo
+  // (ej. /instrumentos/5 marca activo el grupo de pagos).
   const isActive =
-    currentPath === item.path || currentPath.startsWith(`${item.path}/`);
+    currentPath === item.path ||
+    currentPath.startsWith(`${item.path}/`) ||
+    (item.children ?? []).some(
+      (child) =>
+        currentPath === child.path ||
+        currentPath.startsWith(`${child.path}/`),
+    );
 
   // Si tiene hijos y NO está colapsado, renderiza como submenú colapsable
   if (item.children && !collapsed) {
@@ -125,7 +143,7 @@ function SidebarItemRender({ item, collapsed, expanded, onToggle, currentPath }:
               isActive ? 'text-sidebar-active' : 'text-sidebar-muted',
             )}
           />
-          <span className="truncate flex-1 text-left">{item.label}</span>
+          <span className="truncate flex-1 text-left">{t(item.label)}</span>
           {expanded ? (
             <ChevronDown className="w-4 h-4 shrink-0" />
           ) : (
@@ -159,7 +177,7 @@ function SidebarItemRender({ item, collapsed, expanded, onToggle, currentPath }:
                       childActive ? 'text-sidebar-active' : 'text-sidebar-muted',
                     )}
                   />
-                  <span className="truncate">{child.label}</span>
+                  <span className="truncate">{t(child.label)}</span>
                 </NavLink>
               );
             })}
@@ -173,7 +191,7 @@ function SidebarItemRender({ item, collapsed, expanded, onToggle, currentPath }:
   return (
     <NavLink
       to={item.path}
-      title={collapsed ? item.label : undefined}
+      title={collapsed ? t(item.label) : undefined}
       className={cn(
         'flex items-center gap-3 px-4 py-2.5 text-sm transition-colors',
         'border-l-2 border-transparent whitespace-nowrap',
@@ -189,7 +207,7 @@ function SidebarItemRender({ item, collapsed, expanded, onToggle, currentPath }:
           isActive ? 'text-sidebar-active' : 'text-sidebar-muted',
         )}
       />
-      {!collapsed && <span className="truncate">{item.label}</span>}
+      {!collapsed && <span className="truncate">{t(item.label)}</span>}
     </NavLink>
   );
 }
