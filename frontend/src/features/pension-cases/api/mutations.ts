@@ -5,6 +5,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
 import type { components } from '@/types/api';
 import type { CreateCaseInput, UpdateCaseInput, SalaryRecordInput, ServiceRecordInput, WorkCycleInput, IncomeConceptRecordInput, EntitledRelativeInput, TransitionInput } from '../schemas/pension-case.schema';
+import type { CaseDetailEnvelope } from './queries';
 import type { AxiosError } from 'axios';
 
 type PensionCase = components['schemas']['PensionCase'];
@@ -23,9 +24,10 @@ export function useCreateCase() {
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'list'] }); toast.success(t('create.success')); },
     onError: (err: unknown) => {
-      // 422 lo maneja el formulario vía form.setError; el helper lo silencia.
-      // 409 (ej. expediente ya existe para la persona) → warning con body.message.
-      toastApiError(err, { title: t('create.error'), silent422: true });
+      // El formulario NO mapea 422 a campos: el toast es el único canal de los
+      // mensajes de validación (promovente vivo y activo, serie ≤ 15, pares de
+      // Ejército Rebelde, bloque de invalidez…). 409 → warning (ya tiene expediente abierto).
+      toastApiError(err, { title: t('create.error') });
     },
   });
 }
@@ -36,17 +38,23 @@ export function useUpdateCase() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
+    // El PUT responde el MISMO envelope que el GET: data + warnings hermano
+    // (análisis de la serie salarial resultante).
     mutationFn: async ({ id, input }: { id: number | string; input: UpdateCaseInput }) => {
-      const r = await http.put<ApiResponse<PensionCase>>(`/pension-cases/${id}`, input);
-      return r.data.data;
+      const r = await http.put<CaseDetailEnvelope>(`/pension-cases/${id}`, input);
+      return r.data;
     },
-    onSuccess: (data, { id }) => {
+    onSuccess: (envelope, { id }) => {
       qc.invalidateQueries({ queryKey: ['pension-cases', 'list'] });
-      qc.setQueryData(['pension-cases', 'detail', id], data);
+      qc.setQueryData<CaseDetailEnvelope>(['pension-cases', 'detail', id], (old) => ({
+        data: envelope.data,
+        warnings: envelope.warnings ?? old?.warnings,
+      }));
       toast.success(t('update.success'));
     },
     onError: (err: unknown) => {
-      toastApiError(err, { title: t('update.error'), silent422: true });
+      // El toast es el único canal: el formulario de edición no mapea 422 a campos.
+      toastApiError(err, { title: t('update.error') });
     },
   });
 }
@@ -79,12 +87,28 @@ export function useAddSalaryRecord(caseId: number | string) {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
+    // El 201 lleva el objeto `warnings` hermano de `data` con los años
+    // interiores ausentes de la serie RESULTANTE — evidencia del backend,
+    // nunca un bloqueo (el frontend no la recalcula).
     mutationFn: async (input: SalaryRecordInput) => {
-      await http.post(`/pension-cases/${caseId}/salary-records`, input);
+      const r = await http.post<{ data: components['schemas']['SalaryRecord']; warnings?: { missing_salary_years?: number[] } }>(
+        `/pension-cases/${caseId}/salary-records`,
+        input,
+      );
+      return r.data;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('salary.add_success')); },
+    onSuccess: (payload) => {
+      qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] });
+      toast.success(t('salary.add_success'));
+      const missing = payload.warnings?.missing_salary_years ?? [];
+      if (missing.length > 0) {
+        toast.warning(t('salary.missing_years_warning', { years: missing.join(', ') }));
+      }
+    },
     onError: (err: unknown) => {
-      toastApiError(err, { title: t('salary.add_error'), silent422: true });
+      // 422 UNIQUE(expediente, año) y el techo año actual+1 llegan por aquí —
+      // el modal no mapea campos, el toast es el único canal.
+      toastApiError(err, { title: t('salary.add_error') });
     },
   });
 }
@@ -114,7 +138,9 @@ export function useAddServiceRecord(caseId: number | string) {
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('service.add_success')); },
     onError: (err: unknown) => {
-      toastApiError(err, { title: t('service.add_error'), silent422: true });
+      // 422: end_date obligatoria, estrictamente posterior y sin solapamiento
+      // con los vínculos existentes (el backend nombra los registros cruzados).
+      toastApiError(err, { title: t('service.add_error') });
     },
   });
 }
@@ -144,7 +170,8 @@ export function useAddWorkCycle(caseId: number | string) {
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('cycle.add_success')); },
     onError: (err: unknown) => {
-      toastApiError(err, { title: t('cycle.add_error'), silent422: true });
+      // 422: enteros no negativos y techo de ciclos — el toast es el único canal.
+      toastApiError(err, { title: t('cycle.add_error') });
     },
   });
 }
@@ -174,7 +201,8 @@ export function useAddIncomeConceptRecord(caseId: number | string) {
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('income_concept.add_success')); },
     onError: (err: unknown) => {
-      toastApiError(err, { title: t('income_concept.add_error'), silent422: true });
+      // 422 UNIQUE(expediente, concepto) y rango del porciento — el toast es el único canal.
+      toastApiError(err, { title: t('income_concept.add_error') });
     },
   });
 }
@@ -237,14 +265,18 @@ export function useCaseTransition(caseId: number | string) {
       return r.data;
     },
     onSuccess: (data) => {
-      // El expediente actualizado + la fila del historial
-      qc.setQueryData(['pension-cases', 'detail', caseId], data.data);
+      // El expediente actualizado + la fila del historial. La transición no toca
+      // la serie salarial: los warnings del cache se preservan.
+      qc.setQueryData<CaseDetailEnvelope>(['pension-cases', 'detail', caseId], (old) => ({
+        data: data.data,
+        warnings: old?.warnings,
+      }));
       qc.invalidateQueries({ queryKey: ['pension-cases', 'history', caseId] });
       qc.invalidateQueries({ queryKey: ['pension-cases', 'list'] });
       // Declaración de fallecimiento: informar del expediente derivado de sobrevivientes
       if (data.derived_case) {
         const derived = data.derived_case;
-        if (derived.id != null) qc.setQueryData(['pension-cases', 'detail', derived.id], derived);
+        if (derived.id != null) qc.setQueryData<CaseDetailEnvelope>(['pension-cases', 'detail', derived.id], { data: derived });
         toast.success(t('transition.deceased_success', { number: derived.number ?? derived.id ?? '—' }));
       } else {
         toast.success(t('transition.success'));
@@ -301,7 +333,8 @@ export function useAddEntitledRelative(caseId: number | string) {
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('entitled_relative.add_success')); },
     onError: (err: unknown) => {
-      toastApiError(err, { title: t('entitled_relative.add_error'), silent422: true });
+      // El toast es el único canal: el modal de familiar no mapea 422 a campos.
+      toastApiError(err, { title: t('entitled_relative.add_error') });
     },
   });
 }

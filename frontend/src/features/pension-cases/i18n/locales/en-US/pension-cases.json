@@ -11,7 +11,11 @@
       "under_review": "Under review",
       "approved": "Approved",
       "rejected": "Rejected",
-      "deceased": "Deceased"
+      "deceased": "Deceased",
+      "number_placeholder": "Case number…",
+      "applicant_placeholder": "All applicants",
+      "requested_from": "Requested from",
+      "requested_to": "Requested to"
     },
     "columns": {
       "number": "Number",
@@ -27,7 +31,8 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "deceased": "Deceased"
-    }
+    },
+    "clear_filters": "Clear filters"
   },
   "create": {
     "title": "New case",
@@ -190,7 +195,9 @@
     "form": {
       "year": "Year",
       "earned_salary": "Earned salary (CUP)"
-    }
+    },
+    "missing_years_warning": "Salary series: missing years {{years}}",
+    "missing_years_banner": "The salary series has missing interior years: {{years}}. Complete the evidence before review."
   },
   "service": {
     "title": "Service records",

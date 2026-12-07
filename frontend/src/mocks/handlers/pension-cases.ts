@@ -31,6 +31,22 @@ function computeWorkedTime(startIso: string, endIso: string, monthsPerYear = 12)
   return { worked_months, worked_years };
 }
 
+/**
+ * Años interiores ausentes de la serie salarial (evidencia RF-EXP-002):
+ * entre el mínimo y el máximo de los años presentes, los que faltan.
+ * Espeja el análisis que el backend envía en el objeto `warnings` hermano
+ * de `data` (GET del detalle y POST del subregistro).
+ */
+function missingInteriorYears(records: SalaryRecord[]): number[] {
+  const years = records.map((r) => r.year).filter((y): y is number => typeof y === 'number').sort((a, b) => a - b);
+  if (years.length < 2) return [];
+  const missing: number[] = [];
+  for (let y = years[0]! + 1; y < years[years.length - 1]!; y++) {
+    if (!years.includes(y)) missing.push(y);
+  }
+  return missing;
+}
+
 // Datos mock base — alineados con docs.json (rebel_army_member + rebel_army_join_date +
 // pension_type_id + pension_regime_id + income_concept_records: [])
 const baseCase = (overrides: Partial<PensionCase>): PensionCase => ({
@@ -108,14 +124,23 @@ export const pensionCasesHandlers = [
     const url = new URL(request.url);
     const page = parseInt(url.searchParams.get('page') ?? '1', 10);
     const perPage = parseInt(url.searchParams.get('per_page') ?? '15', 10);
-    const search = url.searchParams.get('search') ?? '';
+    // Contrato: `q` (búsqueda afinada por persona/número). `search` se acepta por compatibilidad.
+    const search = (url.searchParams.get('q') ?? url.searchParams.get('search') ?? '').trim();
     const status = url.searchParams.get('status') ?? '';
+    const applicantPersonId = url.searchParams.get('applicant_person_id') ?? '';
+    const caseNumber = url.searchParams.get('number') ?? '';
+    const requestedFrom = url.searchParams.get('requested_from') ?? '';
+    const requestedTo = url.searchParams.get('requested_to') ?? '';
     const parentCaseId = url.searchParams.get('parent_case_id') ?? '';
     const sort = url.searchParams.get('sort') ?? 'requested_at';
     const order = url.searchParams.get('order') ?? 'desc';
 
     let items = Array.from(cases.values());
     if (status) items = items.filter((c) => c.status === status);
+    if (applicantPersonId) items = items.filter((c) => String(c.applicant_person_id ?? '') === applicantPersonId);
+    if (caseNumber) items = items.filter((c) => c.number?.startsWith(caseNumber));
+    if (requestedFrom) items = items.filter((c) => (c.requested_at ?? '') >= requestedFrom);
+    if (requestedTo) items = items.filter((c) => (c.requested_at ?? '') <= requestedTo);
     // Búsqueda inversa del expediente derivado: ¿cuál es el derivado de X?
     if (parentCaseId) items = items.filter((c) => String(c.parent_case_id ?? '') === parentCaseId);
     if (search) {
@@ -181,12 +206,12 @@ export const pensionCasesHandlers = [
     return HttpResponse.json({ data: newCase }, { status: 201 });
   }),
 
-  // GET /pension-cases/{id} — detalle
+  // GET /pension-cases/{id} — detalle (con warnings hermano: años salariales interiores ausentes)
   http.get(`${API_BASE}/pension-cases/:id`, ({ params }) => {
     const id = parseInt(params.id as string, 10);
     const c = cases.get(id);
     if (!c) return HttpResponse.json({ message: 'No encontrado.' }, { status: 404 });
-    return HttpResponse.json({ data: c });
+    return HttpResponse.json({ data: c, warnings: { missing_salary_years: missingInteriorYears(c.salary_records ?? []) } });
   }),
 
   // PUT /pension-cases/{id} — editar (campos editables; promovente y persona por inmutables)
@@ -235,11 +260,24 @@ export const pensionCasesHandlers = [
     const c = cases.get(caseId);
     if (!c) return HttpResponse.json({ message: 'No encontrado.' }, { status: 404 });
     const body = (await request.json()) as Record<string, unknown>;
+    const errors: Record<string, string[]> = {};
+    const year = typeof body.year === 'number' ? body.year : Number(body.year);
+    const maxYear = new Date().getFullYear() + 1;
+    if (!Number.isInteger(year) || year < 1950 || year > maxYear) {
+      errors.year = [`El año debe ser un entero entre 1950 y ${maxYear}.`];
+    }
+    // Par año-expediente ÚNICO (422 semántico, RF-EXP-002)
+    if (!errors.year && (c.salary_records ?? []).some((r) => r.year === year)) {
+      errors.year = [`Ya existe un registro de salario para el año ${year} en este expediente.`];
+    }
+    if (Object.keys(errors).length > 0) return HttpResponse.json({ message: 'Error de validación.', errors }, { status: 422 });
     const id = nextSalaryId++;
-    const record = { id, pension_case_id: caseId, year: body.year, earned_salary: String(body.earned_salary) } as unknown as SalaryRecord;
-    c.salary_records = [...(c.salary_records ?? []), record];
+    const record = { id, pension_case_id: caseId, year, earned_salary: String(body.earned_salary) } as unknown as SalaryRecord;
+    const series = [...(c.salary_records ?? []), record];
+    c.salary_records = series;
     cases.set(caseId, c);
-    return HttpResponse.json({ data: record }, { status: 201 });
+    // Warnings hermano de data: años interiores ausentes de la serie RESULTANTE
+    return HttpResponse.json({ data: record, warnings: { missing_salary_years: missingInteriorYears(series) } }, { status: 201 });
   }),
 
   // DELETE /pension-cases/{id}/salary-records/{record}
@@ -264,14 +302,27 @@ export const pensionCasesHandlers = [
     const c = cases.get(caseId);
     if (!c) return HttpResponse.json({ message: 'No encontrado.' }, { status: 404 });
     const body = (await request.json()) as Record<string, unknown>;
-    const id = nextServiceId++;
     // Task 48 / SGP-38: worked_months y worked_years son DERIVADOS —
     // el backend los calcula al alta y jamás los acepta en el wire (422).
     const startDate = body.start_date as string;
+    // Task 37 (corrección de usuario): end_date OBLIGATORIA, estrictamente
+    // posterior a start_date y SIN solapamiento con ningún vínculo existente
+    // del expediente (422 sobre end_date nombrando los registros cruzados).
     const endDate = (body.end_date as string | null) ?? null;
-    const { worked_months, worked_years } = endDate
-      ? computeWorkedTime(startDate, endDate)
-      : { worked_months: 0, worked_years: 0 };
+    const errors: Record<string, string[]> = {};
+    if (!endDate) {
+      errors.end_date = ['La fecha de fin es obligatoria.'];
+    } else if (startDate && endDate <= startDate) {
+      errors.end_date = ['La fecha de fin debe ser estrictamente posterior a la fecha de inicio.'];
+    } else if (startDate) {
+      const crossed = (c.service_records ?? []).filter((r) => startDate <= (r.end_date ?? '') && (r.start_date ?? '') <= endDate!);
+      if (crossed.length > 0) {
+        errors.end_date = [`El período se solapa con el vínculo de ${crossed.map((r) => r.entity?.name ?? `#${r.entity_id}`).join(', ')} (${crossed.map((r) => `${r.start_date} / ${r.end_date}`).join('; ')}).`];
+      }
+    }
+    if (Object.keys(errors).length > 0) return HttpResponse.json({ message: 'Error de validación.', errors }, { status: 422 });
+    const id = nextServiceId++;
+    const { worked_months, worked_years } = endDate ? computeWorkedTime(startDate, endDate) : { worked_months: 0, worked_years: 0 };
     const record = { id, pension_case_id: caseId, entity_id: body.entity_id, entity: { id: body.entity_id as number, code: 'EMP-NEW', name: 'Entidad #' + String(body.entity_id), tax_id_number: 'NIT-NEW' } as never, start_date: startDate, end_date: endDate, is_appendix: (body.is_appendix as boolean | undefined) ?? false, declaration_form: (body.declaration_form as 'Documental' | 'Testifical' | undefined) ?? 'Documental', worked_months, worked_years } as unknown as ServiceRecord;
     c.service_records = [...(c.service_records ?? []), record];
     cases.set(caseId, c);

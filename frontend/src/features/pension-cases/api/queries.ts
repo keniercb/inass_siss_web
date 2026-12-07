@@ -8,20 +8,38 @@ type PensionCase = components['schemas']['PensionCase'];
 type PensionCaseHistory = components['schemas']['PensionCaseHistory'];
 type CaseCalculation = components['schemas']['CaseCalculation'];
 
-interface ApiResponse<T> { data: T; }
 interface PaginatedResponse<T> {
   data: T[];
   meta: { current_page: number; per_page: number; total: number; last_page: number };
 }
 
+/**
+ * Envelope del detalle de expediente: `data` más el objeto `warnings` hermano
+ * con los años salariales interiores ausentes de la serie (análisis de
+ * evidencia del backend — el frontend no los calcula).
+ */
+export interface CaseDetailEnvelope {
+  data: PensionCase;
+  warnings?: {
+    missing_salary_years?: number[];
+  };
+}
+
 export interface CasesListParams {
   page?: number;
   per_page?: number;
-  search?: string;
+  /** Búsqueda afinada por persona: cada palabra debe aparecer en los nombres o el número de identidad del promovente (o en el número del expediente). El contrato la llama `q`. */
+  q?: string;
   status?: string; // 'submitted' | 'under_review' | 'approved' | 'rejected' | 'deceased' | ''
+  /** Filtro por persona promovente exacta */
+  applicant_person_id?: number;
+  /** Número del expediente (PPMMAACCCCC) — exacto o prefijo */
+  number?: string;
+  /** Rango de la fecha de solicitud (YYYY-MM-DD) */
+  requested_from?: string;
+  requested_to?: string;
   /** Búsqueda inversa: el expediente derivado de este id de expediente padre */
   parent_case_id?: number;
-  office_id?: number;
   sort?: string;
   order?: 'asc' | 'desc';
 }
@@ -42,8 +60,8 @@ export function usePensionCase(id?: number | string) {
   return useQuery({
     queryKey: ['pension-cases', 'detail', id],
     queryFn: async () => {
-      const response = await http.get<ApiResponse<PensionCase>>(`/pension-cases/${id}`);
-      return response.data.data;
+      const response = await http.get<CaseDetailEnvelope>(`/pension-cases/${id}`);
+      return response.data;
     },
     enabled: !!id,
     staleTime: 60_000,

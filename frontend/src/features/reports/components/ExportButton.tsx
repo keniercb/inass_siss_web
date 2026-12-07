@@ -97,12 +97,13 @@ export function ExportButton({
     setStatus(defaultFilters.status ?? '');
     setYear(defaultFilters.year ? String(defaultFilters.year) : '');
     setMonth(defaultFilters.month ? String(defaultFilters.month) : '');
-    setQ('');
-    setNumber('');
-    setApplicantPersonId('');
-    setParentCaseId('');
-    setRequestedFrom('');
-    setRequestedTo('');
+    // Prefijar la bolsa de case-listing con los filtros vigentes de la página que invoca
+    setQ(defaultFilters.q ?? '');
+    setNumber(defaultFilters.number ?? '');
+    setApplicantPersonId(defaultFilters.applicant_person_id ? String(defaultFilters.applicant_person_id) : '');
+    setParentCaseId(defaultFilters.parent_case_id ? String(defaultFilters.parent_case_id) : '');
+    setRequestedFrom(defaultFilters.requested_from ?? '');
+    setRequestedTo(defaultFilters.requested_to ?? '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 

@@ -13,15 +13,19 @@ type PensionCase = components['schemas']['PensionCase'];
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SearchSelect } from '@/components/ui/SearchSelect';
+import { DatePickerField } from '@/components/ui/DatePickerField';
 import { Pagination } from '@/components/crud/Pagination';
 import { Dialog } from '@/components/ui/Dialog';
 import { PensionCaseFormModal } from '../components/PensionCaseFormModal';
 import { CASE_STATUS_META } from '../schemas/pension-case.schema';
-import { formatDate } from '@/lib/utils';
+import { formatDate, personFullName } from '@/lib/utils';
 import { http } from '@/lib/http';
+import { ExportButton } from '@/features/reports/components/ExportButton';
 
 interface CatalogItem { id: number; name: string; }
 interface CatalogListResponse { data: CatalogItem[]; }
+interface PersonItem { id: number; identity_number?: string | null; full_name?: string | null; first_name?: string | null; middle_name?: string | null; first_surname?: string | null; second_surname?: string | null; }
+interface PersonListResponse { data: PersonItem[]; }
 
 // Hook para cargar catálogos pequeños (lookup por id → nombre)
 function useCatalogLookup(type: string) {
@@ -51,22 +55,47 @@ export function PensionCasesListPage() {
   const pensionTypeMap = new Map<number, string>((pensionTypesData?.data ?? []).map((c) => [c.id, c.name]));
   const pensionRegimeMap = new Map<number, string>((pensionRegimesData?.data ?? []).map((c) => [c.id, c.name]));
 
+  // Personas para el filtro de promovente (búsqueda afinada la resuelve el backend con `q`)
+  const { data: peopleData } = useQuery({
+    queryKey: ['people', 'filter-options'],
+    queryFn: async () => {
+      const r = await http.get<PersonListResponse>('/people', { params: { per_page: 100 } });
+      return r.data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  const people = peopleData?.data ?? [];
+
   const page = parseInt(searchParams.get('page') ?? '1', 10);
   const per_page = parseInt(searchParams.get('per_page') ?? '15', 10);
-  const search = searchParams.get('search') ?? '';
+  const q = searchParams.get('q') ?? '';
   const status = searchParams.get('status') ?? '';
-  const [searchInput, setSearchInput] = useState(search);
+  const applicantPersonId = searchParams.get('applicant_person_id') ?? '';
+  const caseNumber = searchParams.get('number') ?? '';
+  const requestedFrom = searchParams.get('requested_from') ?? '';
+  const requestedTo = searchParams.get('requested_to') ?? '';
+  const [searchInput, setSearchInput] = useState(q);
   const debouncedSearch = useDebounce(searchInput, 300);
 
-  if (debouncedSearch !== search) {
+  if (debouncedSearch !== q) {
     const np = new URLSearchParams(searchParams);
-    if (debouncedSearch) np.set('search', debouncedSearch); else np.delete('search');
+    if (debouncedSearch) np.set('q', debouncedSearch); else np.delete('q');
     np.set('page', '1'); setSearchParams(np, { replace: true });
   }
 
-  const { data, isLoading } = usePensionCases({ page, per_page, search: debouncedSearch || undefined, status: status || undefined });
+  const { data, isLoading } = usePensionCases({
+    page,
+    per_page,
+    q: debouncedSearch || undefined,
+    status: status || undefined,
+    applicant_person_id: applicantPersonId ? Number(applicantPersonId) : undefined,
+    number: caseNumber || undefined,
+    requested_from: requestedFrom || undefined,
+    requested_to: requestedTo || undefined,
+  });
   const canCreate = can('cases.create');
   const canEdit = can('cases.edit');
+  const canExport = can('reports.export');
   const items = data?.data ?? [];
   const meta = data?.meta;
 
@@ -78,30 +107,73 @@ export function PensionCasesListPage() {
     setSearchParams(np);
   };
 
+  // Filtros vigentes, congelados en la corrida de exportación (case-listing)
+  const exportFilters = {
+    ...(q ? { q } : {}),
+    ...(caseNumber ? { number: caseNumber } : {}),
+    ...(applicantPersonId ? { applicant_person_id: Number(applicantPersonId) } : {}),
+    ...(requestedFrom ? { requested_from: requestedFrom } : {}),
+    ...(requestedTo ? { requested_to: requestedTo } : {}),
+    ...(status ? { status } : {}),
+  };
+
   const COLSPAN = 8;
 
   return (
     <div className="max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div><h1 className="text-2xl font-semibold text-foreground">{t('list.title')}</h1><p className="text-sm text-muted-foreground mt-1">{t('list.description')}</p></div>
-        {canCreate && <Button onClick={() => { setEditCase(null); setFormOpen(true); }}><Plus className="w-4 h-4" />{t('list.new')}</Button>}
+        <div className="flex items-center gap-2">
+          {canExport && <ExportButton defaultReport="case-listing" defaultFilters={exportFilters} />}
+          {canCreate && <Button onClick={() => { setEditCase(null); setFormOpen(true); }}><Plus className="w-4 h-4" />{t('list.new')}</Button>}
+        </div>
       </div>
-      <div className="bg-card rounded-lg border border-border p-4 mb-4 flex flex-wrap gap-3 items-center">
-        <div className="relative flex-1 min-w-[240px]"><Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input type="text" autoComplete="off" placeholder={t('list.search_placeholder')} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="pl-9" /></div>
-        <div className="w-48">
-          <SearchSelect
-            value={status || undefined}
-            onChange={(v) => updateParams({ status: String(v ?? ''), page: 1 })}
-            options={[
-              { value: '', label: t('list.filter.all') },
-              { value: 'submitted', label: t('list.filter.submitted') },
-              { value: 'under_review', label: t('list.filter.under_review') },
-              { value: 'approved', label: t('list.filter.approved') },
-              { value: 'rejected', label: t('list.filter.rejected') },
-              { value: 'deceased', label: t('list.filter.deceased') },
-            ]}
-            placeholder={t('list.filter.all')}
-          />
+      <div className="bg-card rounded-lg border border-border p-4 mb-4 space-y-3">
+        <div className="flex flex-wrap gap-3 items-center">
+          <div className="relative flex-1 min-w-[240px]"><Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input type="text" autoComplete="off" placeholder={t('list.search_placeholder')} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="pl-9" /></div>
+          <div className="w-44">
+            <Input type="text" autoComplete="off" placeholder={t('list.filter.number_placeholder')} value={caseNumber} onChange={(e) => updateParams({ number: e.target.value, page: 1 })} />
+          </div>
+          <div className="w-44">
+            <SearchSelect
+              value={status || undefined}
+              onChange={(v) => updateParams({ status: String(v ?? ''), page: 1 })}
+              options={[
+                { value: '', label: t('list.filter.all') },
+                { value: 'submitted', label: t('list.filter.submitted') },
+                { value: 'under_review', label: t('list.filter.under_review') },
+                { value: 'approved', label: t('list.filter.approved') },
+                { value: 'rejected', label: t('list.filter.rejected') },
+                { value: 'deceased', label: t('list.filter.deceased') },
+              ]}
+              placeholder={t('list.filter.all')}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3 items-center">
+          <div className="w-64">
+            <SearchSelect
+              value={applicantPersonId ? Number(applicantPersonId) : undefined}
+              onChange={(v) => updateParams({ applicant_person_id: v == null ? '' : Number(v), page: 1 })}
+              options={people.map((p) => ({
+                value: p.id,
+                label: personFullName(p) || (p.identity_number ?? `#${p.id}`),
+                secondary: p.identity_number ?? undefined,
+              }))}
+              placeholder={t('list.filter.applicant_placeholder')}
+            />
+          </div>
+          <div className="w-44"><DatePickerField value={requestedFrom} onChange={(v) => updateParams({ requested_from: v, page: 1 })} placeholder={t('list.filter.requested_from')} /></div>
+          <div className="w-44"><DatePickerField value={requestedTo} onChange={(v) => updateParams({ requested_to: v, page: 1 })} placeholder={t('list.filter.requested_to')} /></div>
+          {(applicantPersonId || caseNumber || requestedFrom || requestedTo || status || q) && (
+            <Button variant="ghost" size="sm" onClick={() => {
+              const np = new URLSearchParams(searchParams);
+              ['q', 'status', 'applicant_person_id', 'number', 'requested_from', 'requested_to'].forEach((k) => np.delete(k));
+              np.set('page', '1');
+              setSearchParams(np);
+              setSearchInput('');
+            }}>{t('list.clear_filters')}</Button>
+          )}
         </div>
       </div>
       <div className="bg-card rounded-lg border border-border overflow-hidden">
@@ -120,7 +192,7 @@ export function PensionCasesListPage() {
             : items.length === 0 ? <tr><td colSpan={COLSPAN} className="px-4 py-8 text-center text-muted-foreground">{t('list.empty')}</td></tr>
             : items.map((c) => {
               const statusMeta = CASE_STATUS_META[c.status ?? 'submitted'] ?? { label: c.status ?? '—', badgeClass: '' };
-              const applicantName = c.applicant ? `${c.applicant.first_surname ?? ''} ${c.applicant.first_name ?? ''}`.trim() : '—';
+              const applicantName = personFullName(c.applicant) || '—';
               const pensionTypeLabel = c.pension_type_id != null ? (pensionTypeMap.get(c.pension_type_id) ?? `#${c.pension_type_id}`) : '—';
               const pensionRegimeLabel = c.pension_regime_id != null ? (pensionRegimeMap.get(c.pension_regime_id) ?? `#${c.pension_regime_id}`) : '—';
               return (
