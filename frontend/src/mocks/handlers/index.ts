@@ -13,6 +13,7 @@ import { paymentsHandlers } from './payments';
 import { disabilityConfigHandlers } from './disability-config';
 import { reportsHandlers } from './reports';
 import { paymentInstrumentHandlers } from './payment-instruments';
+import { auditLogsHandlers } from './audit-logs';
 
 // Handlers MSW de todos los módulos
 export const handlers = [
@@ -32,4 +33,5 @@ export const handlers = [
   ...disabilityConfigHandlers,
   ...reportsHandlers,
   ...paymentInstrumentHandlers,
+  ...auditLogsHandlers,
 ];

@@ -11,7 +11,11 @@
       "under_review": "Revisión",
       "approved": "Aprobados",
       "rejected": "Denegados",
-      "deceased": "Fallecidos"
+      "deceased": "Fallecidos",
+      "number_placeholder": "Número del expediente…",
+      "applicant_placeholder": "Todos los promoventes",
+      "requested_from": "Solicitud desde",
+      "requested_to": "Solicitud hasta"
     },
     "columns": {
       "number": "Número",
@@ -27,7 +31,8 @@
       "approved": "Aprobado",
       "rejected": "Denegado",
       "deceased": "Fallecido"
-    }
+    },
+    "clear_filters": "Limpiar filtros"
   },
   "create": {
     "title": "Nuevo expediente",
@@ -190,7 +195,9 @@
     "form": {
       "year": "Año",
       "earned_salary": "Salario devengado (CUP)"
-    }
+    },
+    "missing_years_warning": "Serie salarial: faltan los años {{years}}",
+    "missing_years_banner": "La serie salarial tiene años interiores ausentes: {{years}}. Complete la evidencia antes de la revisión."
   },
   "service": {
     "title": "Registros de servicio",

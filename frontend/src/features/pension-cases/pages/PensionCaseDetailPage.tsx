@@ -45,7 +45,11 @@ export function PensionCaseDetailPage() {
   const downloadFichaMutation = useDownloadCaseFicha();
   const { t: tr } = useTranslation('reports');
 
-  const { data: pensionCase, isLoading, isError } = usePensionCase(id);
+  const { data: envelope, isLoading, isError } = usePensionCase(id);
+  const pensionCase = envelope?.data;
+  // Análisis de evidencia del backend: años salariales interiores ausentes de la
+  // serie (hermano de `data` en el envelope). El frontend no los recalcula.
+  const missingSalaryYears = envelope?.warnings?.missing_salary_years ?? [];
   // Cargar catálogo de conceptos de ingreso para etiquetar las filas
   const { data: incomeConceptsData } = useQuery({
     queryKey: ['catalogs', 'income-concepts', 'all'],
@@ -139,6 +143,13 @@ export function PensionCaseDetailPage() {
 
       {activeTab === 'subrecords' && (
         <div className="space-y-6">
+          {/* Advertencia de evidencia: años interiores ausentes de la serie salarial (hermano warnings del GET) */}
+          {missingSalaryYears.length > 0 && (
+            <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{t('salary.missing_years_banner', { years: missingSalaryYears.join(', ') })}</span>
+            </div>
+          )}
           {/* Salarios */}
           <SubrecordSection title={t('salary.title')} onAdd={canEdit ? () => setSubModal('salary') : undefined} addLabel={t('salary.add')}>
             {(pensionCase.salary_records ?? []).length > 0 ? (

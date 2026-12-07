@@ -111,6 +111,42 @@
       "audit": "Sin auditoría",
       "audit_description": "No hay entradas de auditoría para esta persona."
     },
+    "cases_tab": {
+      "columns": {
+        "number": "Número",
+        "status": "Estado",
+        "requested_at": "Fecha de solicitud",
+        "amount": "Cuantía calculada"
+      }
+    },
+    "pensioner_tab": {
+      "title": "Registro de pensionado",
+      "consult_module": "El registro de pensionado se consulta en el módulo de Pensionados, donde constan el estado de la pensión, la cuantía y el control bancario.",
+      "go_to_module": "Ir al módulo de Pensionados",
+      "view_ficha": "Ver ficha del pensionado",
+      "fields": {
+        "amount": "Cuantía",
+        "type": "Tipo de pensión",
+        "regime": "Régimen",
+        "origin_case": "Expediente de origen",
+        "since": "Fecha de alta"
+      }
+    },
+    "audit_tab": {
+      "columns": {
+        "date": "Fecha y hora",
+        "event": "Evento",
+        "description": "Descripción",
+        "causer": "Autor",
+        "request_id": "Solicitud"
+      },
+      "events": {
+        "created": "Creación",
+        "updated": "Actualización",
+        "deleted": "Eliminación",
+        "restored": "Restauración"
+      }
+    },
     "fields": {
       "identity_number": "Carné de identidad",
       "citizen_card_id": "Ficha única de ciudadano",
@@ -128,8 +164,7 @@
       "deceased_yes": "Sí",
       "deceased_no": "No",
       "death_date": "Fecha de fallecimiento"
-    },
-    "sprint_planned": "Implementación prevista para el sprint {{sprint}}"
+    }
   },
   "search": {
     "not_found": "No se encontró persona con CI {{ci}}. Puede registrarla ahora mismo.",
