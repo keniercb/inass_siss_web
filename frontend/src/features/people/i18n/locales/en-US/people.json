@@ -111,6 +111,42 @@
       "audit": "No audit",
       "audit_description": "There are no audit entries for this person."
     },
+    "cases_tab": {
+      "columns": {
+        "number": "Case number",
+        "status": "Status",
+        "requested_at": "Request date",
+        "amount": "Calculated amount"
+      }
+    },
+    "pensioner_tab": {
+      "title": "Pensioner record",
+      "consult_module": "Pensioner records are consulted in the Pensioners module, which shows the pension status, the amount and the bank control.",
+      "go_to_module": "Go to the Pensioners module",
+      "view_ficha": "View pensioner record",
+      "fields": {
+        "amount": "Amount",
+        "type": "Pension type",
+        "regime": "Regime",
+        "origin_case": "Origin case",
+        "since": "Start date"
+      }
+    },
+    "audit_tab": {
+      "columns": {
+        "date": "Date and time",
+        "event": "Event",
+        "description": "Description",
+        "causer": "Author",
+        "request_id": "Request"
+      },
+      "events": {
+        "created": "Creation",
+        "updated": "Update",
+        "deleted": "Deletion",
+        "restored": "Restoration"
+      }
+    },
     "fields": {
       "identity_number": "Identity card",
       "citizen_card_id": "Citizen card ID",
@@ -128,8 +164,7 @@
       "deceased_yes": "Yes",
       "deceased_no": "No",
       "death_date": "Death date"
-    },
-    "sprint_planned": "Implementation planned for sprint {{sprint}}"
+    }
   },
   "search": {
     "not_found": "No person found with ID {{ci}}. You can register it now.",

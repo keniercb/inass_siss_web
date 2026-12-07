@@ -78,6 +78,30 @@ export function formatDate(isoDate: string | Date, locale = 'es-CU'): string {
   }).format(date);
 }
 
+/**
+ * Igual que formatDate() pero incluye hora y minutos — para timestamps de
+ * bitácora (GET /audit-logs) y otros instantes donde el momento importa.
+ * Mismo tratamiento date-only vs datetime que formatDate().
+ */
+export function formatDateTime(isoDate: string | Date, locale = 'es-CU'): string {
+  let date: Date;
+  if (typeof isoDate === 'string') {
+    date = isoDate.length === 10 && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)
+      ? new Date(isoDate + 'T00:00:00')
+      : new Date(isoDate);
+  } else {
+    date = isoDate;
+  }
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
+
 /** Genera un UUID v4 (para Idempotency-Key) */
 export function uuidv4(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {

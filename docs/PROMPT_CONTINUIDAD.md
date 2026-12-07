@@ -137,6 +137,16 @@ Cierre del sprint FE-S5 (Expedientes CRUD + subregistros) contra el CONTRATO REA
 - **Mocks alineados**: GET del listado acepta `q` (+`search` por compatibilidad), `applicant_person_id`, `number` (prefijo), rango de fechas y `parent_case_id`; GET del detalle responde el envelope con warnings (helper `missingInteriorYears`); POST salarios valida rango 1950..actual+1 + UNIQUE (422) y responde warnings; POST servicios valida end_date obligatoria/estrictamente posterior/solapamiento (422 sobre end_date con los registros cruzados).
 - **Tests de regresión (primeros del módulo)**: `PensionCasesListPage.test.tsx` (5 — `q` viaja y `search` no, número+fechas capturados, promovente→applicant_person_id, Exportar solo con `reports.export`, limpiar filtros) y `PensionCaseDetailPage.test.tsx` (3 — 422 UNIQUE visible, toast+banner de años ausentes con el expediente 5, 422 de solapamiento visible). El helper `inputByLabel` se ancla a elementos `<label>` (los th de la tabla comparten texto).
 
+### Ficha de personas — tabs implementados (features/people/ + features/audit/)
+Los tres placeholders de `PersonDetailPage` (Expedientes «FE-S5», Pensionado «FE-S9», Auditoría «FE-S12») se sustituyeron por contenido real (RF-FE-PER-006):
+
+- **Tab Expedientes**: `GET /pension-cases` con el filtro exacto del contrato `applicant_person_id` (estado, fecha de solicitud y cuantía calculada por fila; navegación a `/expedientes/:id`; paginación local a 10). Reutiliza `CASE_STATUS_META` y las etiquetas `pension-cases:list.status.*`.
+- **Tab Pensionado**: el contrato 1.47.0 NO tiene filtro por persona en `GET /pensioners` (solo status/tipo/régimen). Se consulta el listado hasta el máximo del contrato (`per_page=100`) y se localiza la fila por el `person_id` embebido; si aparece, tarjeta con estado/cuantía/tipo/régimen/expediente de origen/fecha de alta + botón a `/pensionados/:id`. Solo cuando la consulta cubrió el listado completo (una sola página) se muestra el vacío «Sin pensionado»; con más páginas se muestra tarjeta de orientación al módulo (nunca una conclusión incompleta). **Pendiente de backend**: un filtro `person_id` en `GET /pensioners` cerraría RF-FE-PER-006 sin el escaneo.
+- **Tab Auditoría** (permiso `audit.view`, el tab se oculta sin él): `GET /audit-logs` con `subject_type` = FQCN del modelo Person + `subject_id`. El FQCN vive en `features/audit/api/subject-types.ts` (convención ADR-11: `App\Modules\<Módulo>\Infrastructure\Persistence\Models\...`, ejemplo Race del propio contrato) — único punto a actualizar si el backend renombra el modelo. Tabla fecha+hora (`formatDateTime` nuevo en lib/utils.ts), evento con badge, descripción, autor (causer_id) y request_id abreviado.
+- **Mocks**: `mocks/handlers/audit-logs.ts` (GET con filtros subject_type/subject_id/causer_id/event/from/to + paginación, semillas de Person/Pensioner/Race usando el MISMO FQCN que envía la UI). Registrado en `handlers/index.ts`.
+- **i18n**: `people.json` ×3 — grupos nuevos `detail.cases_tab/pensioner_tab/audit_tab`; eliminados `detail.sprint_planned` y el placeholder `EmptyTabContent` (sin referencias a sprints en la UI). es-ES = es-CU.
+- **Tests**: `PersonDetailPage.test.tsx` (8 — header CI, Expedientes envía `applicant_person_id` + vacío + filas del promovente, Pensionado enriquecido con navegación y vacío con cobertura completa, Auditoría oculta sin permiso, consulta con subject_type+subject_id y filas, vacío). Suite: 35 tests verdes.
+
 ---
 
 ## 3. Estado actual
@@ -167,6 +177,7 @@ Cierre del sprint FE-S5 (Expedientes CRUD + subregistros) contra el CONTRATO REA
 - Limpieza i18n: sin referencias a Tasks/Doctrinas en textos user-facing
 - Fix edición desde listados principales: «Editar» de entidades y personas abría el modal en modo CREACIÓN (sin el registro) → ahora viaja la fila y el formulario precarga todos los campos (mismo patrón que users/roles/cases); en personas, la raza registrada se muestra resolviendo race_id → nombre contra GET /catalogs/races (mismo queryKey que la ficha) y CatalogSearchSelect refleja un initialDisplayValue async sin pisar lo tecleado
 - Fix firmas autorizadas: useCreateSignature SIN silent422 — el formulario no es react-hook-form ni mapea 422 a campos, así que el toast es el único canal: RN-006 (fin de vigencia ≥ inicio) y unicidad de la terna ahora son visibles; mock MSW del POST /authorized-signatures valida RN-006 (paridad con backend); tests de regresión EntitiesListPage.test / PeopleListPage.test / AuthorizedSignatureFormModal.test (usa ToastContainer + typing en DatePickerField)
+- Ficha de personas: tabs Expedientes (`applicant_person_id`), Pensionado (localización por person_id embebido con cobertura per_page=100 y orientación al módulo si el listado viene incompleto) y Auditoría (`GET /audit-logs` por sujeto Persona, permiso audit.view) + módulo mínimo features/audit/ (useAuditLogs + FQCN del sujeto) + mock audit-logs; tests PersonDetailPage.test (8)
 
 ---
 
