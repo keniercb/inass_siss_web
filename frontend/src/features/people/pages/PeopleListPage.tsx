@@ -25,6 +25,9 @@ export function PeopleListPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [formOpen, setFormOpen] = useState(false);
+  // Persona en edición: al abrir el modal desde «Editar» lleva el registro
+  // para precargar los campos; null significa modo creación.
+  const [editingPerson, setEditingPerson] = useState<Person | null>(null);
   const [deletePerson, setDeletePerson] = useState<Person | null>(null);
 
   const page = parseInt(searchParams.get('page') ?? '1', 10);
@@ -77,7 +80,7 @@ export function PeopleListPage() {
           <p className="text-sm text-muted-foreground mt-1">{t('list.description')}</p>
         </div>
         {canManage && (
-          <Button onClick={() => setFormOpen(true)}>
+          <Button onClick={() => { setEditingPerson(null); setFormOpen(true); }}>
             <Plus className="w-4 h-4" />
             {t('list.new')}
           </Button>
@@ -192,7 +195,7 @@ export function PeopleListPage() {
                           {canManage && (
                             <>
                               <button
-                                onClick={() => setFormOpen(true)}
+                                onClick={() => { setEditingPerson(person); setFormOpen(true); }}
                                 className="p-1.5 rounded hover:bg-muted"
                                 title={tc('actions.edit')}
                               >
@@ -228,7 +231,12 @@ export function PeopleListPage() {
         )}
       </div>
 
-      {formOpen && <PersonFormModal onClose={() => setFormOpen(false)} />}
+      {formOpen && (
+        <PersonFormModal
+          person={editingPerson ?? undefined}
+          onClose={() => { setFormOpen(false); setEditingPerson(null); }}
+        />
+      )}
 
       {deletePerson && (
         <Dialog

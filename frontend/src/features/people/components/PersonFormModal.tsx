@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { SearchCheck } from 'lucide-react';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/utils';
+import { http } from '@/lib/http';
 import { useCreatePerson, useUpdatePerson, useFucPersonLookup } from '../api/mutations';
 import { personSchema, type PersonInput } from '../schemas/person.schema';
 import { CatalogSearchSelect } from '@/features/catalogs/components/CatalogSearchSelect';
@@ -100,6 +102,22 @@ export function PersonFormModal({ person, initialIdentityNumber, onCreated, onCl
 
   const watchedCI = form.watch('identity_number') ?? '';
   const fucReady = !isEdit && isStructurallyValidCI(watchedCI);
+
+  // En edición, resolver race_id → nombre para que el selector muestre la
+  // raza registrada: el recurso Person viaja con el id, no con la relación
+  // embebida. Misma queryKey que la ficha de detalle (caché compartida).
+  const { data: racesData } = useQuery({
+    queryKey: ['catalogs', 'races', 'all'],
+    queryFn: async () => {
+      const r = await http.get<{ data: { id: number; name: string }[] }>('/catalogs/races', { params: { per_page: 100 } });
+      return r.data;
+    },
+    enabled: isEdit && !!person?.race_id,
+    staleTime: 5 * 60 * 1000,
+  });
+  const initialRaceName = person?.race_id
+    ? racesData?.data?.find((r) => r.id === person.race_id)?.name
+    : undefined;
 
   /** Consulta la Ficha Única y autollena el formulario con la respuesta.
    *  Solo toca los campos que la FUC aporta (los null del nivel de consulta
@@ -347,7 +365,7 @@ export function PersonFormModal({ person, initialIdentityNumber, onCreated, onCl
             type="races"
             label={t('form.race')}
             placeholder={tc('actions.search') + '…'}
-            initialDisplayValue={person?.race_id ? undefined : undefined}
+            initialDisplayValue={initialRaceName}
             initialSelectedId={person?.race_id ?? undefined}
             onSelect={(item) => form.setValue('race_id', item.id)}
           />

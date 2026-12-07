@@ -162,9 +162,12 @@ export function useCreateSignature(entityId: number | string) {
       toast.success(t('signatures.create.success'));
     },
     onError: (err: unknown) => {
+      // Sin silent422: el formulario de firmas no mapea errores 422 a campos
+      // (no es react-hook-form), así que el toast es el único canal para las
+      // validaciones del backend — p. ej. RN-006 (fin de vigencia ≥ inicio) o
+      // la unicidad de la terna entidad+persona+cargo.
       toastApiError(err, {
         title: t('signatures.create.error'),
-        silent422: true,
       });
     },
   });

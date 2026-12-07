@@ -147,6 +147,18 @@ export const organizationsHandlers = [
     if (!body.position_id) errors.position_id = ['El cargo es obligatorio.'];
     if (Object.keys(errors).length > 0) return HttpResponse.json({ message: 'Error de validación.', errors }, { status: 422 });
 
+    // RN-006: la ventana de vigencia es opcional, pero el fin nunca puede ser
+    // anterior al inicio (fechas YYYY-MM-DD: comparación lexicográfica válida).
+    if (
+      body.valid_from && body.valid_to &&
+      String(body.valid_to) < String(body.valid_from)
+    ) {
+      return HttpResponse.json({
+        message: 'Error de validación.',
+        errors: { valid_to: ['La fecha de fin de vigencia debe ser posterior o igual a la de inicio.'] },
+      }, { status: 422 });
+    }
+
     // Validar unicidad de la terna entity+person+position
     const exists = Array.from(signatures.values()).some((s) =>
       s.entity_id === (body.entity_id as number) &&

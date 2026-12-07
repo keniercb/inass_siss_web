@@ -154,6 +154,8 @@ Módulo de disposición de fondos: «Pago provisional» y «Cheque electrónico�
 - Selects sin ids: opciones del select de pensionado (FormModal) y de pago a asociar (AssociatePaymentModal) muestran solo datos de negocio (nombre / período·importe) sin el #id; etiqueta «Pago del ledger» → «Pago a asociar» (es-CU/es-ES, en-US «Ledger payment»); test de regresión AssociatePaymentModal.test.tsx
 - Menú «Pagos y Nóminas» + sidebar i18n: grupo colapsable con submenús Pagos / Instrumentos de pago / Nóminas (hijos filtrados por su propio permiso, padre activo con cualquier hijo activo); todos los labels del sidebar son claves nav.* en common.json — es-CU=es-ES español, en-US inglés
 - Limpieza i18n: sin referencias a Tasks/Doctrinas en textos user-facing
+- Fix edición desde listados principales: «Editar» de entidades y personas abría el modal en modo CREACIÓN (sin el registro) → ahora viaja la fila y el formulario precarga todos los campos (mismo patrón que users/roles/cases); en personas, la raza registrada se muestra resolviendo race_id → nombre contra GET /catalogs/races (mismo queryKey que la ficha) y CatalogSearchSelect refleja un initialDisplayValue async sin pisar lo tecleado
+- Fix firmas autorizadas: useCreateSignature SIN silent422 — el formulario no es react-hook-form ni mapea 422 a campos, así que el toast es el único canal: RN-006 (fin de vigencia ≥ inicio) y unicidad de la terna ahora son visibles; mock MSW del POST /authorized-signatures valida RN-006 (paridad con backend); tests de regresión EntitiesListPage.test / PeopleListPage.test / AuthorizedSignatureFormModal.test (usa ToastContainer + typing en DatePickerField)
 
 ---
 
