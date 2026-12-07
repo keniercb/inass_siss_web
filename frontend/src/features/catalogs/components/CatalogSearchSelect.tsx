@@ -90,6 +90,16 @@ export function CatalogSearchSelect({
     return () => clearTimeout(timer);
   }, [search, type]);
 
+  // Edición: el nombre inicial puede resolverse de forma async (id → nombre
+  // vía catálogo, p. ej. la raza de una persona). Si llega tras el montaje y
+  // el usuario aún no ha tecleado nada, reflejarlo para no mostrar el campo
+  // vacío con un id ya cargado.
+  useEffect(() => {
+    if (!initialDisplayValue) return;
+    setSearch((current) => (current === '' ? initialDisplayValue : current));
+    setSelectedItem((current) => (current && !current.name ? { ...current, name: initialDisplayValue } : current));
+  }, [initialDisplayValue]);
+
   const isSearchWithoutResults = searched && results.length === 0 && search.trim().length > 0;
 
   const handleSelect = (item: CatalogItem) => {

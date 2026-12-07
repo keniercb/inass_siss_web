@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { Pagination } from '@/components/crud/Pagination';
 import { Dialog } from '@/components/ui/Dialog';
 import { EntityFormModal } from '../components/EntityFormModal';
+import type { Entity } from '@/types/domain';
 
 export function EntitiesListPage() {
   const { t } = useTranslation('organizations');
@@ -19,6 +20,9 @@ export function EntitiesListPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [formOpen, setFormOpen] = useState(false);
+  // Entidad en edición: al abrir el modal desde «Editar» lleva el registro
+  // para precargar los campos; null significa modo creación.
+  const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const page = parseInt(searchParams.get('page') ?? '1', 10);
@@ -56,7 +60,7 @@ export function EntitiesListPage() {
           <h1 className="text-2xl font-semibold text-foreground">{t('entities.list.title')}</h1>
           <p className="text-sm text-muted-foreground mt-1">{t('entities.list.description')}</p>
         </div>
-        {canManage && <Button onClick={() => setFormOpen(true)}><Plus className="w-4 h-4" />{t('entities.list.new')}</Button>}
+        {canManage && <Button onClick={() => { setEditingEntity(null); setFormOpen(true); }}><Plus className="w-4 h-4" />{t('entities.list.new')}</Button>}
       </div>
       <div className="bg-card rounded-lg border border-border p-4 mb-4">
         <div className="relative flex-1">
@@ -100,7 +104,7 @@ export function EntitiesListPage() {
                   <div className="inline-flex items-center gap-1">
                     <button onClick={() => navigate(`/entidades/${e.id}`)} className="p-1.5 rounded hover:bg-muted" title={tc('actions.view')}><Eye className="w-4 h-4" /></button>
                     {canManage && <>
-                      <button onClick={() => setFormOpen(true)} className="p-1.5 rounded hover:bg-muted" title={tc('actions.edit')}><Edit className="w-4 h-4" /></button>
+                      <button onClick={() => { setEditingEntity(e); setFormOpen(true); }} className="p-1.5 rounded hover:bg-muted" title={tc('actions.edit')}><Edit className="w-4 h-4" /></button>
                       <button onClick={() => setDeleteId(e.id)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive" title={tc('actions.deactivate')}><Trash2 className="w-4 h-4" /></button>
                     </>}
                   </div>
@@ -112,7 +116,12 @@ export function EntitiesListPage() {
         </table>
         {meta && meta.total > 0 && <Pagination currentPage={meta.current_page} lastPage={meta.last_page} perPage={meta.per_page} total={meta.total} onChange={(p, pp) => updateParams({ page: p, ...(pp ? { per_page: pp } : {}) })} />}
       </div>
-      {formOpen && <EntityFormModal onClose={() => setFormOpen(false)} />}
+      {formOpen && (
+        <EntityFormModal
+          entity={editingEntity ?? undefined}
+          onClose={() => { setFormOpen(false); setEditingEntity(null); }}
+        />
+      )}
       {deleteId !== null && (
         <Dialog open onClose={() => setDeleteId(null)} title={t('entities.delete.title')} description={t('entities.delete.description')} size="sm">
           <div className="space-y-4">
