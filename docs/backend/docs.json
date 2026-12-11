@@ -2,11 +2,11 @@
     "openapi": "3.0.0",
     "info": {
         "title": "SGP API",
-        "description": "API del Sistema de Gestión de Pensionados (SGP) del Ministerio de Trabajo. Todos los endpoints viven bajo el prefijo /api/v1. Envelope de respuestas conforme RF-API-002: campo `data` en éxito, `message` para respuestas de un solo mensaje y 422 con errores por campo. Task 88 / Sprint 12 (1.46.0): toda escritura de recurso único exige la cabecera If-Match (409 tipado al desajuste, 428 sin cabecera); los POST con efecto reintegrable aceptan Idempotency-Key opcional; el ámbito territorial de la oficina del usuario oculta (404) las lecturas ajenas y tipa (403) las escrituras; toda respuesta lleva las cabeceras de seguridad y el límite por rol responde 429 con Retry-After. Task 89 (1.47.0): los instrumentos de pago (nuevo requerimiento 2026-11-27) — el vehículo que agrupa pagos del ledger para UNA disposición (pago provisional con ventana / cheque electrónico), la asociación solo en created con el pago→paid y la acumulación del amount, la matriz created→pending|cancelled y pending→paid|expired con la liberación de los pagos al cerrar (provitional|expired según el tipo, amount revertido) y el job de vencimiento diario que expira created Y pending.",
+        "description": "API del Sistema de Gestión de Pensionados (SGP) del Ministerio de Trabajo. Todos los endpoints viven bajo el prefijo /api/v1. Envelope de respuestas conforme RF-API-002: campo `data` en éxito, `message` para respuestas de un solo mensaje y 422 con errores por campo. Task 88 / Sprint 12 (1.46.0): toda escritura de recurso único exige la cabecera If-Match (409 tipado al desajuste, 428 sin cabecera); los POST con efecto reintegrable aceptan Idempotency-Key opcional; el ámbito territorial de la oficina del usuario oculta (404) las lecturas ajenas y tipa (403) las escrituras; toda respuesta lleva las cabeceras de seguridad y el límite por rol responde 429 con Retry-After. Task 89 (1.47.0): los instrumentos de pago (nuevo requerimiento 2026-11-27) — el vehículo que agrupa pagos del ledger para UNA disposición (pago provisional con ventana / cheque electrónico), la asociación solo en created con el pago→paid y la acumulación del amount, la matriz created→pending|cancelled y pending→paid|expired con la liberación de los pagos al cerrar (provitional|expired según el tipo, amount revertido) y el job de vencimiento diario que expira created Y pending. Task 90 (1.48.0): los guards de eliminación de referencias de expediente (corrección de usuario 2026-11-27) — la persona que figura en un expediente resuelto (aprobado o declarado fallecido) como promovente, presentador, familiar con derecho o tutor responde 422 al DELETE, y la entidad empleadora de cualquier expediente vivo (cualquier estado) también — el expediente jamás queda con su gente tachada. Task 92 (1.49.0): la corrección de la cuantía entera (corrección de usuario 2026-12-10) — la cuantía que el pensionado COBRA nace ENTERA (normalizada por exceso al entero en el nacimiento de la fila, CasePensionerSync en ambas ramas y en nacimiento y refresco de re-aprobación), mientras la vista previa, el congelado, computed_amount y las cuantías asignadas conservan los centavos EXACTOS del motor como evidencia (la doble verdad documentada, D-9208..D-9212).",
         "contact": {
             "name": "Equipo Backend SGP"
         },
-        "version": "1.47.0"
+        "version": "1.49.0"
     },
     "paths": {
         "/api/v1/agencies": {
@@ -3042,7 +3042,7 @@
                     "Estructura"
                 ],
                 "summary": "Desactivación de una entidad",
-                "description": "Borrado lógico: la entidad sale de listados, árbol y detalle, pero su código y NIT quedan reservados y el borrado queda auditado. Se rechaza mientras tenga entidades hijas activas (la jerarquía nunca huérfana un subárbol vivo).",
+                "description": "Borrado lógico: la entidad sale de listados, árbol y detalle, pero su código y NIT quedan reservados y el borrado queda auditado. Se rechaza mientras tenga entidades hijas activas (la jerarquía nunca huérfana un subárbol vivo) y cuando figura como entidad empleadora de un expediente (Task 90, 2026-11-27 — cualquier estado del expediente).",
                 "operationId": "entitiesDestroy",
                 "parameters": [
                     {
@@ -8640,7 +8640,7 @@
                     "Personas"
                 ],
                 "summary": "Desactivación de una persona",
-                "description": "Borrado lógico: la persona sale de búsquedas y detalle, pero su identidad queda reservada para siempre (RN-001) y el borrado queda auditado. La reactivación seguirá el patrón restore de ADR-19 cuando el módulo lo necesite.",
+                "description": "Borrado lógico: la persona sale de búsquedas y detalle, pero su identidad queda reservada para siempre (RN-001) y el borrado queda auditado. La reactivación seguirá el patrón restore de ADR-19 cuando el módulo lo necesite. Task 90 (2026-11-27): se rechaza con 422 cuando la persona figura en un expediente RESUELTO (aprobado o declarado fallecido) como promovente, presentador, familiar con derecho o tutor — la persona del expediente jamás queda tachada.",
                 "operationId": "peopleDestroy",
                 "parameters": [
                     {
@@ -8684,6 +8684,9 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     },
                     "404": {
                         "description": "Persona inexistente o ya desactivada"
@@ -16203,7 +16206,7 @@
                         "example": 3
                     },
                     "amount": {
-                        "description": "cuantía + monto introducido (D-7311, literal CONFIRMADO): DECIMAL(12,2) exacto, Money bcmath — ej.: cuantía 2500.00 + monto 800.50",
+                        "description": "cuantía + monto introducido (D-7311, literal CONFIRMADO): DECIMAL(12,2) exacto, Money bcmath — la cuantía viaja ENTERA por exceso (corrección de usuario 2026-12-10, Task 92/D-9209) y el monto introducido por el operador conserva SUS centavos — ej.: cuantía 2500.00 + monto 800.50",
                         "type": "string",
                         "example": "3300.50"
                     },
@@ -16238,7 +16241,7 @@
             },
             "Pensioner": {
                 "title": "Pensionado",
-                "description": "Pensionado (RF-PEN-001/RF-PEN-002): la fila nace de la aprobación del expediente con la cuantía congelada EXACTA y espeja su ciclo administrativo. La persona viaja como proyección COMPLETA, tipo y régimen como {id, code, name} y el expediente de origen como referencia mínima {id, number, status}. La ficha añade status_history (la línea de tiempo derivada de la bitácora, ADR-42); bank_control viaja en TODO GET del pensionado — proyección mínima en las filas (el número GLOBAL siempre legible, corrección de usuario de Task 63) y completa en la ficha (RF-PAG-002).",
+                "description": "Pensionado (RF-PEN-001/RF-PEN-002): la fila nace de la aprobación del expediente con la cuantía congelada NORMALIZADA POR EXCESO al entero (corrección de usuario 2026-12-10, Task 92/D-9208: la evidencia del cálculo — preview, congelado, computed_amount — conserva los centavos exactos; la fila sirve el entero que el pensionado cobra) y espeja su ciclo administrativo. La persona viaja como proyección COMPLETA, tipo y régimen como {id, code, name} y el expediente de origen como referencia mínima {id, number, status}. La ficha añade status_history (la línea de tiempo derivada de la bitácora, ADR-42); bank_control viaja en TODO GET del pensionado — proyección mínima en las filas (el número GLOBAL siempre legible, corrección de usuario de Task 63) y completa en la ficha (RF-PAG-002).",
                 "properties": {
                     "id": {
                         "description": "Pensioner projection (Task 60/SGP-45, S9.2/RF-PEN-002, D-48/D-49).\n\nThe listing row and the ficha share this shape: the born row with\nits inherited cuantía, the status of the normative catalog and the\nprojections the consultation eager-loads — the FULL person (user\nrule 3, PersonResource reused so the projection never drifts from\nthe people surface), the type/regime catalogs as {id, code, name}\nand the origin case as the minimal {id, number, status} reference\n(the client with cases.view follows to the full case; the ficha\nnever drags the case subrecords).\n\nThe ficha EXCLUSIVE evidence rides only when the detail timeline\nis attached (constructor argument): `status_history` — the\nbitácora-derived timeline (ADR-42, one row per status change plus\nthe birth) — while `bank_control` travels EVERYWHERE (Task 63,\nthe user correction: the GLOBAL number must be readable from the\npensioner GETs): the MINIMAL projection {id, number, agency,\nelectronic_payroll} on listing rows, the full projection (+\naccount and write timestamps) on the ficha shapes, null ONLY in\nthe surviving catalog edge of the birth (Task 72c/D-118: the\ncollection agency vanished mid-review — the control stays\npending for the operator PUT; a case without account births the\ncontrol with the cuenta NULL, D-117) (RF-PAG-002).",
@@ -16269,7 +16272,7 @@
                         "example": 1
                     },
                     "amount": {
-                        "description": "Cuantía heredada del congelado de la aprobación (cuantía v3.1 con mínimo/máximo ya aplicados, DECIMAL(12,2) — H-03)",
+                        "description": "Cuantía congelada de la aprobación NORMALIZADA POR EXCESO al entero al nacer el pensionado (corrección de usuario 2026-12-10, Task 92/D-9208: el congelado y la vista previa conservan los centavos exactos del motor como evidencia — la doble verdad D-9211 —; la fila sirve el entero que el pensionado cobra) — DECIMAL(12,2), H-03",
                         "type": "string",
                         "example": "2127.00"
                     },

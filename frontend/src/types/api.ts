@@ -355,7 +355,7 @@ export interface paths {
         post?: never;
         /**
          * Desactivación de una entidad
-         * @description Borrado lógico: la entidad sale de listados, árbol y detalle, pero su código y NIT quedan reservados y el borrado queda auditado. Se rechaza mientras tenga entidades hijas activas (la jerarquía nunca huérfana un subárbol vivo).
+         * @description Borrado lógico: la entidad sale de listados, árbol y detalle, pero su código y NIT quedan reservados y el borrado queda auditado. Se rechaza mientras tenga entidades hijas activas (la jerarquía nunca huérfana un subárbol vivo) y cuando figura como entidad empleadora de un expediente (Task 90, 2026-11-27 — cualquier estado del expediente).
          */
         delete: operations["entitiesDestroy"];
         options?: never;
@@ -1163,7 +1163,7 @@ export interface paths {
         post?: never;
         /**
          * Desactivación de una persona
-         * @description Borrado lógico: la persona sale de búsquedas y detalle, pero su identidad queda reservada para siempre (RN-001) y el borrado queda auditado. La reactivación seguirá el patrón restore de ADR-19 cuando el módulo lo necesite.
+         * @description Borrado lógico: la persona sale de búsquedas y detalle, pero su identidad queda reservada para siempre (RN-001) y el borrado queda auditado. La reactivación seguirá el patrón restore de ADR-19 cuando el módulo lo necesite. Task 90 (2026-11-27): se rechaza con 422 cuando la persona figura en un expediente RESUELTO (aprobado o declarado fallecido) como promovente, presentador, familiar con derecho o tutor — la persona del expediente jamás queda tachada.
          */
         delete: operations["peopleDestroy"];
         options?: never;
@@ -3991,7 +3991,7 @@ export interface components {
              */
             pensioner_id?: number;
             /**
-             * @description cuantía + monto introducido (D-7311, literal CONFIRMADO): DECIMAL(12,2) exacto, Money bcmath — ej.: cuantía 2500.00 + monto 800.50
+             * @description cuantía + monto introducido (D-7311, literal CONFIRMADO): DECIMAL(12,2) exacto, Money bcmath — la cuantía viaja ENTERA por exceso (corrección de usuario 2026-12-10, Task 92/D-9209) y el monto introducido por el operador conserva SUS centavos — ej.: cuantía 2500.00 + monto 800.50
              * @example 3300.50
              */
             amount?: string;
@@ -4021,7 +4021,7 @@ export interface components {
         };
         /**
          * Pensionado
-         * @description Pensionado (RF-PEN-001/RF-PEN-002): la fila nace de la aprobación del expediente con la cuantía congelada EXACTA y espeja su ciclo administrativo. La persona viaja como proyección COMPLETA, tipo y régimen como {id, code, name} y el expediente de origen como referencia mínima {id, number, status}. La ficha añade status_history (la línea de tiempo derivada de la bitácora, ADR-42); bank_control viaja en TODO GET del pensionado — proyección mínima en las filas (el número GLOBAL siempre legible, corrección de usuario de Task 63) y completa en la ficha (RF-PAG-002).
+         * @description Pensionado (RF-PEN-001/RF-PEN-002): la fila nace de la aprobación del expediente con la cuantía congelada NORMALIZADA POR EXCESO al entero (corrección de usuario 2026-12-10, Task 92/D-9208: la evidencia del cálculo — preview, congelado, computed_amount — conserva los centavos exactos; la fila sirve el entero que el pensionado cobra) y espeja su ciclo administrativo. La persona viaja como proyección COMPLETA, tipo y régimen como {id, code, name} y el expediente de origen como referencia mínima {id, number, status}. La ficha añade status_history (la línea de tiempo derivada de la bitácora, ADR-42); bank_control viaja en TODO GET del pensionado — proyección mínima en las filas (el número GLOBAL siempre legible, corrección de usuario de Task 63) y completa en la ficha (RF-PAG-002).
          */
         Pensioner: {
             /**
@@ -4074,7 +4074,7 @@ export interface components {
              */
             pension_regime_id?: number;
             /**
-             * @description Cuantía heredada del congelado de la aprobación (cuantía v3.1 con mínimo/máximo ya aplicados, DECIMAL(12,2) — H-03)
+             * @description Cuantía congelada de la aprobación NORMALIZADA POR EXCESO al entero al nacer el pensionado (corrección de usuario 2026-12-10, Task 92/D-9208: el congelado y la vista previa conservan los centavos exactos del motor como evidencia — la doble verdad D-9211 —; la fila sirve el entero que el pensionado cobra) — DECIMAL(12,2), H-03
              * @example 2127.00
              */
             amount?: string;
@@ -10051,6 +10051,7 @@ export interface operations {
                 content?: never;
             };
             409: components["responses"]["StaleResource"];
+            422: components["responses"]["ValidationError"];
             428: components["responses"]["PreconditionRequired"];
         };
     };
