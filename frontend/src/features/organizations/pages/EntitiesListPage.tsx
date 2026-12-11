@@ -128,7 +128,7 @@ export function EntitiesListPage() {
             <p className="text-sm">{t('entities.delete.confirm')}</p>
             <div className="flex items-center justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setDeleteId(null)}>{tc('actions.cancel')}</Button>
-              <Button type="button" variant="destructive" onClick={async () => { await deleteMutation.mutateAsync(deleteId); setDeleteId(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('entities.delete.confirm_button')}</Button>
+              <Button type="button" variant="destructive" onClick={async () => { try { await deleteMutation.mutateAsync(deleteId); } catch { /* toast handled by mutation.onError */ } setDeleteId(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('entities.delete.confirm_button')}</Button>
             </div>
           </div>
         </Dialog>

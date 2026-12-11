@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/types/api';
+import { personParticipatesInResolvedCase } from './pension-cases';
 
 type Person = components['schemas']['Person'];
 type FucPerson = components['schemas']['FucPerson'];
@@ -322,15 +323,18 @@ export const peopleHandlers = [
     return HttpResponse.json({ data: updated });
   }),
 
-  // DELETE /people/{id}
+  // DELETE /people/{id} — desactivación con el guard del expediente resuelto
+  // (Task 90, spec 1.48.0): 422 cuando la persona figura en un expediente
+  // RESUELTO (aprobado o fallecido) como promovente, presentador, familiar
+  // con derecho o tutor — la persona del expediente jamás queda tachada.
   http.delete(`${API_BASE}/people/:id`, ({ params }) => {
     const id = parseInt(params.id as string, 10);
     const person = persons.get(id);
     if (!person) return HttpResponse.json({ message: 'No encontrado.' }, { status: 404 });
-    if (id <= 10) {
+    if (personParticipatesInResolvedCase(id)) {
       return HttpResponse.json(
-        { message: 'No se puede desactivar: hay registros que referencian a esta persona.' },
-        { status: 409 },
+        { message: 'No se puede eliminar la persona: tiene un expediente aprobado asociado.' },
+        { status: 422 },
       );
     }
     return HttpResponse.json({ message: 'Deactivated.' });

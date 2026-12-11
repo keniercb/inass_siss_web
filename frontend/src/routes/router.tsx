@@ -29,6 +29,7 @@ import { PaymentDetailPage } from '@/features/payments/pages/PaymentDetailPage';
 import { PayrollExportsPage } from '@/features/payments/pages/PayrollExportsPage';
 import { PaymentInstrumentsListPage } from '@/features/payment-instruments/pages/PaymentInstrumentsListPage';
 import { PaymentInstrumentDetailPage } from '@/features/payment-instruments/pages/PaymentInstrumentDetailPage';
+import { AuditLogsPage } from '@/features/audit/pages/AuditLogsPage';
 import { ReportsLayout } from '@/features/reports/pages/ReportsLayout';
 import { ReportsIndexPage } from '@/features/reports/pages/ReportsIndexPage';
 import { CasesReportPage } from '@/features/reports/pages/CasesReportPage';
@@ -292,11 +293,7 @@ export const router = createBrowserRouter([
         path: 'auditoria',
         element: (
           <ProtectedRoute permiso="audit.view">
-            <ModulePlaceholder
-              title="Auditoría"
-              description="Bitácora de acciones y trazabilidad"
-              sprint="FE-S12"
-            />
+            <AuditLogsPage />
           </ProtectedRoute>
         ),
       },

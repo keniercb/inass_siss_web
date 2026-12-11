@@ -1,0 +1,48 @@
+{
+  "page": {
+    "title": "Audit",
+    "description": "System action log and traceability"
+  },
+  "filters": {
+    "event": "Event",
+    "event_all": "All events",
+    "causer": "Author (account)",
+    "causer_placeholder": "Account id",
+    "from": "From",
+    "to": "To",
+    "advanced": "Advanced filters",
+    "subject_type": "Subject type",
+    "subject_id": "Subject id",
+    "clear": "Clear filters"
+  },
+  "list": {
+    "columns": {
+      "date": "Date and time",
+      "event": "Event",
+      "description": "Description",
+      "causer": "Author",
+      "request_id": "Request"
+    },
+    "empty": "No audit entries",
+    "empty_description": "There are no entries matching the applied filters."
+  },
+  "events": {
+    "created": "Creation",
+    "updated": "Update",
+    "deleted": "Deletion",
+    "restored": "Restoration"
+  },
+  "detail": {
+    "show": "View details",
+    "hide": "Hide details",
+    "old": "Previous value",
+    "changes": "New values",
+    "no_diff": "This entry has no previous or new values."
+  },
+  "export": {
+    "button": "Export CSV",
+    "success": "Audit log exported successfully",
+    "error": "An error occurred while exporting the audit log",
+    "forbidden": "You do not have permission to export the audit log"
+  }
+}

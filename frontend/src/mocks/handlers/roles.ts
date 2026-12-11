@@ -29,6 +29,7 @@ const ALL_PERMISSIONS: Permission[] = [
   { name: 'reports.view', module: 'reports', action: 'view', institutional_roles: ['admin', 'director', 'specialist', 'operator', 'auditor'], custom_roles: [], users_count: 0 },
   { name: 'reports.export', module: 'reports', action: 'export', institutional_roles: ['admin', 'director', 'auditor'], custom_roles: [], users_count: 0 },
   { name: 'audit.view', module: 'audit', action: 'view', institutional_roles: ['admin', 'director', 'auditor'], custom_roles: [], users_count: 0 },
+  { name: 'audit.export', module: 'audit', action: 'export', institutional_roles: ['admin', 'auditor'], custom_roles: [], users_count: 0 },
   { name: 'catalogs.view', module: 'catalogs', action: 'view', institutional_roles: ['admin', 'operator', 'auditor'], custom_roles: [], users_count: 0 },
   { name: 'catalogs.manage', module: 'catalogs', action: 'manage', institutional_roles: ['admin', 'operator'], custom_roles: [], users_count: 0 },
   { name: 'settings.view', module: 'settings', action: 'view', institutional_roles: ['admin', 'director', 'auditor'], custom_roles: [], users_count: 0 },
@@ -45,7 +46,7 @@ const roles = new Map<number, Role>([
   [2, { id: 2, name: 'director', description: 'Director provincial/municipal', is_system: true, permissions: ['cases.view', 'cases.review', 'cases.approve', 'cases.reject', 'cases.calculate', 'pensioners.view', 'pensioners.manage', 'reports.view', 'reports.export', 'audit.view', 'people.view', 'organizations.view', 'legalbases.view', 'catalogs.view', 'settings.view'], users_count: 1 }],
   [3, { id: 3, name: 'specialist', description: 'Especialista que revisa y calcula', is_system: true, permissions: ['cases.view', 'cases.edit', 'cases.review', 'cases.calculate', 'people.view', 'people.manage', 'organizations.view', 'legalbases.view', 'legalbases.manage', 'reports.view', 'catalogs.view', 'settings.view'], users_count: 1 }],
   [4, { id: 4, name: 'operator', description: 'Operador que registra datos', is_system: true, permissions: ['cases.view', 'cases.create', 'cases.edit', 'people.view', 'people.manage', 'organizations.view', 'organizations.manage', 'legalbases.view', 'legalbases.manage', 'catalogs.view', 'catalogs.manage', 'reports.view'], users_count: 2 }],
-  [5, { id: 5, name: 'auditor', description: 'Auditor de solo lectura', is_system: true, permissions: ['cases.view', 'people.view', 'organizations.view', 'legalbases.view', 'pensioners.view', 'payments.view', 'reports.view', 'reports.export', 'audit.view', 'catalogs.view', 'settings.view'], users_count: 2 }],
+  [5, { id: 5, name: 'auditor', description: 'Auditor de solo lectura', is_system: true, permissions: ['cases.view', 'people.view', 'organizations.view', 'legalbases.view', 'pensioners.view', 'payments.view', 'reports.view', 'reports.export', 'audit.view', 'audit.export', 'catalogs.view', 'settings.view'], users_count: 2 }],
   [6, { id: 6, name: 'supervisor_territorial', description: 'Supervisa la captura de una provincia', is_system: false, permissions: ['cases.view', 'cases.review', 'people.view', 'organizations.view', 'reports.view'], users_count: 0 }],
 ]);
 

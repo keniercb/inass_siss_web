@@ -155,6 +155,30 @@ const auditEntries: AuditLogSeed[] = [
     request_id: '3d7b9c15-4e8f-4a02-9b61-7c0a5e3f8d24',
     created_at: '2026-07-20T08:00:00.000000Z',
   },
+  ...Array.from({ length: 15 }, (_, i): AuditLogSeed => {
+    const id = 400 + i;
+    const day = String(1 + (i % 27)).padStart(2, '0');
+    const hour = String(8 + (i % 10)).padStart(2, '0');
+    const minute = String(5 + ((i * 7) % 54)).padStart(2, '0');
+    // Alterna sujeto (Person/Pensioner/Race), evento y autor para que la
+    // página ejercite filtros y paginación con variedad realista.
+    const subject = i % 3 === 0 ? AUDIT_SUBJECT_TYPE_PERSON : i % 3 === 1 ? SUBJECT_TYPE_PENSIONER : SUBJECT_TYPE_RACE;
+    const subjectId = subject === AUDIT_SUBJECT_TYPE_PERSON ? 1 + (i % 10) : 1 + (i % 2);
+    const event = (['updated', 'created', 'deleted', 'restored'] as const)[i % 4];
+    const base: AuditLogSeed = {
+      id,
+      event,
+      description: event,
+      causer_id: 1 + (i % 3),
+      subject_type: subject,
+      subject_id: subjectId,
+      old: event === 'created' || event === 'restored' ? null : { status: i % 2 === 0 ? 'active' : 'pending' },
+      changes: event === 'deleted' ? null : { status: i % 2 === 0 ? 'suspended' : 'done' },
+      request_id: `a0e${String(id).padStart(4, '0')}-b21c-4d7e-9f8a-${String(id * 137).padStart(12, '0')}`.slice(0, 36),
+      created_at: `2026-06-${day}T${hour}:${minute}:00.000000Z`,
+    };
+    return base;
+  }),
 ];
 
 export const auditLogsHandlers = [
@@ -189,6 +213,47 @@ export const auditLogsHandlers = [
     return HttpResponse.json({
       data: items.slice(start, start + perPage),
       meta: { current_page: page, per_page: perPage, total, last_page: lastPage },
+    });
+  }),
+
+  // GET /audit-logs/export — exportación CSV con los mismos filtros del
+  // listado (RF-AUD-003, permiso audit.export; tope contractual de 10 000
+  // filas). BOM UTF-8 como el resto de los CSV del sistema.
+  http.get(`${API_BASE}/audit-logs/export`, ({ request }) => {
+    const url = new URL(request.url);
+    const subjectType = url.searchParams.get('subject_type') ?? '';
+    const subjectId = url.searchParams.get('subject_id') ?? '';
+    const causerId = url.searchParams.get('causer_id') ?? '';
+    const event = url.searchParams.get('event') ?? '';
+    const from = url.searchParams.get('from') ?? '';
+    const to = url.searchParams.get('to') ?? '';
+
+    let rows = [...auditEntries];
+    if (subjectType) rows = rows.filter((e) => e.subject_type === subjectType);
+    if (subjectId) rows = rows.filter((e) => String(e.subject_id ?? '') === subjectId);
+    if (causerId) rows = rows.filter((e) => String(e.causer_id ?? '') === causerId);
+    if (event) rows = rows.filter((e) => e.event === event);
+    if (from) rows = rows.filter((e) => (e.created_at ?? '').slice(0, 10) >= from);
+    if (to) rows = rows.filter((e) => (e.created_at ?? '').slice(0, 10) <= to);
+
+    rows.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
+    rows = rows.slice(0, 10000);
+
+    const esc = (v: unknown): string => {
+      const s = v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v);
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+
+    const header = 'id;fecha;evento;descripcion;autor_id;sujeto_tipo;sujeto_id;request_id;valores_previos;valores_nuevos';
+    const body = rows
+      .map((e) => [e.id, e.created_at, e.event, e.description, e.causer_id, e.subject_type, e.subject_id, e.request_id, e.old, e.changes].map(esc).join(';'))
+      .join('\r\n');
+
+    return HttpResponse.text(`\uFEFF${header}\r\n${body}`, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="bitacora.csv"',
+      },
     });
   }),
 ];

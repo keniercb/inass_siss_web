@@ -13,6 +13,7 @@ import { CASE_STATUS_META } from '@/features/pension-cases/schemas/pension-case.
 import { usePensioners } from '@/features/pensioners/api/queries';
 import { useAuditLogs } from '@/features/audit/api/queries';
 import { AUDIT_SUBJECT_TYPE_PERSON } from '@/features/audit/api/subject-types';
+import { AUDIT_EVENT_META } from '@/features/audit/event-meta';
 import { formatCI, getBirthDateFromCI } from '@/lib/cuban-ci';
 import { formatDate, formatDateTime, formatCUP, cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -39,13 +40,6 @@ const PENSIONER_STATUS_META: Record<string, { badgeClass: string }> = {
 };
 
 /** Badge por evento de la bitácora (created | updated | deleted | restored). */
-const AUDIT_EVENT_META: Record<string, { badgeClass: string }> = {
-  created: { badgeClass: 'badge-approved' },
-  updated: { badgeClass: 'badge-under_review' },
-  deleted: { badgeClass: 'badge-rejected' },
-  restored: { badgeClass: 'badge-submitted' },
-};
-
 export function PersonDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
   const { t } = useTranslation('people');
@@ -412,6 +406,16 @@ function AuditTab({ personId }: { personId: number }) {
           onChange={(p) => setPage(p)}
         />
       )}
+      {/* Acceso directo a la bitácora completa filtrada por esta persona */}
+      <div className="px-4 py-3 border-t border-border text-right">
+        <Link
+          to={`/auditoria?subject_type=${encodeURIComponent(AUDIT_SUBJECT_TYPE_PERSON)}&subject_id=${personId}`}
+          className="text-sm text-primary hover:underline inline-flex items-center gap-1"
+        >
+          {t('detail.audit_tab.see_all')}
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      </div>
     </div>
   );
 }

@@ -121,7 +121,10 @@ describe('PensionCaseDetailPage — subregistros con errores del backend visible
     }, { timeout: 3000 });
   });
 
-  it('muestra el 422 de solapamiento de vínculos de servicio', async () => {
+  // Timeout ampliado: el flujo monta la ficha y realiza DOS altas con
+  // búsqueda async de entidad + dos datepickers — sobre el presupuesto de
+  // 5s por defecto en entornos lentos.
+  it('muestra el 422 de solapamiento de vínculos de servicio', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
     render(<TestWrapper path="/expedientes/1" />);
 

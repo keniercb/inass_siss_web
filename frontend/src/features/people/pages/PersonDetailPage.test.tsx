@@ -195,9 +195,10 @@ describe('PersonDetailPage — tabs de la ficha', () => {
 
   it('el tab Auditoría sin entradas muestra el estado vacío', async () => {
     const user = userEvent.setup();
-    render(<TestWrapper personId="4" />);
+    // Persona 6 (María García Suárez): sin entradas en la bitácora del mock
+    render(<TestWrapper personId="6" />);
     await waitFor(() => {
-      expect(screen.getByText('CI: 89021256123')).toBeInTheDocument();
+      expect(screen.getByText('CI: 92051047891')).toBeInTheDocument();
     }, { timeout: 3000 });
 
     await user.click(screen.getByRole('button', { name: 'Auditoría' }));
