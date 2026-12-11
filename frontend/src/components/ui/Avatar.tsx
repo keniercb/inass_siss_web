@@ -19,7 +19,7 @@ export const AvatarImage = forwardRef<
   HTMLImageElement,
   React.ImgHTMLAttributes<HTMLImageElement>
 >(({ className, ...props }, ref) => (
-  <img ref={ref} className={cn('aspect-square h-full w-full', className)} {...props} />
+  <img ref={ref} alt="" className={cn('aspect-square h-full w-full', className)} {...props} />
 ));
 AvatarImage.displayName = 'AvatarImage';
 

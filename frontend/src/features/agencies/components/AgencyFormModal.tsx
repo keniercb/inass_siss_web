@@ -86,7 +86,7 @@ export function AgencyFormModal<TResource, TCreateInput, TUpdateInput>({
   });
 
   const form = useForm<AgencyInput>({
-    resolver: zodResolver(agencyConfig.schemas.create),
+    resolver: zodResolver(agencyConfig.schemas.create as never) as never,
     defaultValues: resource
       ? {
           code: resource.code ?? '',

@@ -72,7 +72,7 @@ export function MunicipalityFormModal<TResource, TCreateInput, TUpdateInput>({
   const isIslaDeLaJuventud = resource && !resource.province?.id;
 
   const form = useForm<MunicipalityInput>({
-    resolver: zodResolver(municipalityConfig.schemas.create),
+    resolver: zodResolver(municipalityConfig.schemas.create as never) as never,
     defaultValues: resource
       ? {
           code: resource.code ?? '',

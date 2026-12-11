@@ -4,9 +4,7 @@ import path from 'path';
 
 // Configuración de Vitest separada de vite.config.ts para evitar conflictos de tipos
 // entre Vite (usado por plugin-react) y Vitest (que tiene su propio vite bundled).
-// El cast `as any` es el workaround conocido para esta incompatibilidad.
 export default defineConfig({
-  // @ts-expect-error — Plugin type mismatch between Vite (project) and vitest (bundled)
   plugins: [react()],
   resolve: {
     alias: {

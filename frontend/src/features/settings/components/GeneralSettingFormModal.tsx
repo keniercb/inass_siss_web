@@ -37,7 +37,7 @@ export function GeneralSettingFormModal({ onClose }: GeneralSettingFormModalProp
   const createMutation = useCreateSetting();
 
   const form = useForm<CreateSettingInput>({
-    resolver: zodResolver(createSettingSchemaWithValidation),
+    resolver: zodResolver(createSettingSchemaWithValidation as never) as never,
     defaultValues: {
       combatant_threshold_date: '',
       pre_threshold_percent: 0.5,

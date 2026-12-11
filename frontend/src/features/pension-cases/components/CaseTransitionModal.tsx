@@ -273,8 +273,8 @@ export function CaseTransitionModal({ caseId, caseUpdatedAt, currentStatus, pens
                 />
                 {/* Force flag: solo si la regla lo permite */}
                 {selectedRule.forceAllowed && legalBasisId !== 0 && (
-                  <label className="flex items-start gap-2 mt-2 p-2 rounded-md bg-amber-50 border border-amber-200">
-                    <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="w-4 h-4 mt-0.5" />
+                  <label htmlFor="force-rule-flag" aria-label={t('transition.force_label')} className="flex items-start gap-2 mt-2 p-2 rounded-md bg-amber-50 border border-amber-200">
+                    <input id="force-rule-flag" type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="w-4 h-4 mt-0.5" />
                     <span className="text-xs text-amber-900">
                       <strong>{t('transition.force_label')}</strong>
                       <span className="block">{t('transition.force_help')}</span>

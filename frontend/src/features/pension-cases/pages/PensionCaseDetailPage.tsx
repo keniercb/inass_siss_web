@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -568,7 +569,7 @@ function HistoryTab({ caseId, t }: { caseId: string; t: (key: string) => string 
  * Si el expediente NO está aprobado, muestra EmptyTab con instrucciones.
  * Si está aprobado, renderiza el snapshot vigente + línea de versiones por sequence.
  */
-function CalculationTab({ caseId, currentStatus, t }: { caseId: string; currentStatus: CaseStatus; t: (key: string, options?: Record<string, unknown>) => string }) {
+function CalculationTab({ caseId, currentStatus, t }: { caseId: string; currentStatus: CaseStatus; t: TFunction<'pension-cases'> }) {
   const { t: tc } = useTranslation('common');
   const { data: calculation, isLoading } = useCaseCalculation(caseId);
 
@@ -772,7 +773,7 @@ function CalculationTab({ caseId, currentStatus, t }: { caseId: string; currentS
  * Modal de vista previa del cálculo — POST /pension-cases/{id}/calculation-preview
  * Ejecuta el motor SIN persistir (RF-CAL-006, S8.2). Disponible en submitted/under_review.
  */
-function CalculationPreviewModal({ caseId, onClose, t, tc }: { caseId: string; onClose: () => void; t: (key: string, options?: Record<string, unknown>) => string; tc: (key: string, options?: Record<string, unknown>) => string }) {
+function CalculationPreviewModal({ caseId, onClose, t, tc }: { caseId: string; onClose: () => void; t: TFunction<'pension-cases'>; tc: TFunction<'common'> }) {
   const mutation = useCalculationPreview(caseId);
   const preview = mutation.data;
 
