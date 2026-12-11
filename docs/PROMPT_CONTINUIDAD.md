@@ -137,6 +137,28 @@ Cierre del sprint FE-S5 (Expedientes CRUD + subregistros) contra el CONTRATO REA
 - **Mocks alineados**: GET del listado acepta `q` (+`search` por compatibilidad), `applicant_person_id`, `number` (prefijo), rango de fechas y `parent_case_id`; GET del detalle responde el envelope con warnings (helper `missingInteriorYears`); POST salarios valida rango 1950..actual+1 + UNIQUE (422) y responde warnings; POST servicios valida end_date obligatoria/estrictamente posterior/solapamiento (422 sobre end_date con los registros cruzados).
 - **Tests de regresión (primeros del módulo)**: `PensionCasesListPage.test.tsx` (5 — `q` viaja y `search` no, número+fechas capturados, promovente→applicant_person_id, Exportar solo con `reports.export`, limpiar filtros) y `PensionCaseDetailPage.test.tsx` (3 — 422 UNIQUE visible, toast+banner de años ausentes con el expediente 5, 422 de solapamiento visible). El helper `inputByLabel` se ancla a elementos `<label>` (los th de la tabla comparten texto).
 
+### Guards de borrado por expediente (features/people/ + features/organizations/, spec 1.48.0)
+Task 90 (corrección de usuario 2026-11-27): la persona de un expediente RESUELTO (aprobado o fallecido — promovente, presentador, familiar con derecho o tutor) responde 422 al DELETE («No se puede eliminar la persona: tiene un expediente aprobado asociado.») y la entidad empleadora de cualquier expediente VIVO responde 422 al DELETE de entidades («No se puede eliminar la entidad porque figura como entidad empleadora en un expediente.»).
+
+- **Mocks alineados**: sondas exportadas en `mocks/handlers/pension-cases.ts` (`personParticipatesInResolvedCase` — applicant + filed_by + beneficiario/tutor de entitled_relatives sobre approved|deceased — y `entityIsEmployerOfLiveCase` — employer_entity_id de cualquier estado); el DELETE del expediente remueve la fila del map, así que las sondas solo ven filas vivas (SGP-34). Los DELETE de people (era 409 «id<=10») y entities (era 409 «id<=3») ahora responden 422 con el mensaje del backend.
+- **Producción sin cambios de canal**: `useDeletePerson`/`useDeleteEntity` ya usaban `toastApiError` sin `silent422` — el `message` del 422 sale como detalle del toast. Se alinearon los handlers de confirmación de `PeopleListPage`/`EntitiesListPage` al patrón try/catch de `UsersListPage` (await de mutateAsync sin catch produce unhandled rejection).
+- **Tests**: PeopleListPage (2 — bloqueo del promovente del expediente 3 vía persona 3/CI 65112845679, éxito con persona sin expedientes) y EntitiesListPage (1 — bloqueo de EMP001, empleadora de los expedientes 1/3/5).
+
+### Task 92 — cuantía entera del pensionado (spec 1.49.0)
+Solo descripciones en la OpenAPI (P10): `pensioners.amount` nace NORMALIZADO POR EXCESO al entero (la fila sirve lo que se cobra), mientras preview/congelado/`computed_amount`/`assigned_amount` conservan los centavos exactos (doble verdad D-9211). El wire sigue DECIMAL(12,2) string — **cero cambios de frontend**: `formatCUP` pinta lo que llega y las semillas del mock ya son enteras (el pago inicial con centavos sigue válido: cuantía entera + monto con centavos, D-9209).
+
+### Página de Auditoría (features/audit/, RF-AUD-003)
+Sustituye el ModulePlaceholder de `/auditoria` (ruta ya protegida con `audit.view`):
+
+- **AuditLogsPage**: filtros evento (SearchSelect del enum `created|updated|deleted|restored`), autor `causer_id` (numérico — el Auditor no tiene `users.view`, no hay SearchSelect de cuentas), rango `from`/`to` (DatePickerField) y sujeto `subject_type`/`subject_id` en sección avanzada colapsable; tabla con fecha+hora (`formatDateTime`), badge de evento, descripción, autor (`ID <causer_id>`), request_id abreviado; **dif `old → changes` expandible** por fila (union de claves, valores JSON); paginación server-side con `meta`.
+- **Export CSV**: `useExportAuditLogs` (GET blob `Accept: text/csv`, excluye page/per_page, nombre `bitacora-YYYYMMDD-HHmm.csv`) — botón visible solo con `can('audit.export')`; 403 → toast con el mensaje del backend. Tope contractual de 10 000 filas (el backend recorta).
+- **Deep-link por sujeto**: `/auditoria?subject_type=<FQCN>&subject_id=<id>` precarga los filtros avanzados; el tab Auditoría de `PersonDetailPage` añade el enlace «Ver todo en Auditoría» (clave `people:detail.audit_tab.see_all`).
+- **event-meta.ts compartido**: `AUDIT_EVENT_META` (badges) y `AUDIT_EVENTS` viven en features/audit — PersonDetailPage ya no duplica el mapa.
+- **Mocks**: handler GET `/audit-logs/export` (CSV ; BOM UTF-8, mismos filtros, tope 10 000) + semillas ampliadas a 25 entradas (Person subjects {1,2,3,4,7,10} — el test «Sin auditoría» de la ficha usa la persona 6); permiso **`audit.export` añadido** a roles.ts (catálogo + rol auditor), users.ts (auditor 5) y fixtures (AUDITOR_PERMISSIONS) — SUPUESTO a validar contra la matriz real: admin lo tiene implícito, el director NO exporta (solo `audit.view`).
+- **i18n**: namespace nuevo `audit` ×3 locales (es-CU = es-ES) registrado en i18n/index.ts (ns list).
+- **Tests**: AuditLogsPage.test.tsx (5 — listado sembrado, filtros viajan + deep-link, exportación con filtros y sin paginación, botón oculto sin `audit.export`, 403 visible). NOTA jsdom: la descarga se simula asignando `createObjectURL`/`revokeObjectURL` sobre `window.URL` — `vi.stubGlobal('URL', …)` rompe `new URL()` dentro de los handlers MSW.
+- **Timeouts de tests**: los flujos largos (solapamiento de servicios, firma autorizada 422) subieron a `{ timeout: 15000 }` — el presupuesto de 5s por defecto se agota en entornos lentos (verificado también con los cambios en stash: el costo es del entorno, no del código).
+
 ### Ficha de personas — tabs implementados (features/people/ + features/audit/)
 Los tres placeholders de `PersonDetailPage` (Expedientes «FE-S5», Pensionado «FE-S9», Auditoría «FE-S12») se sustituyeron por contenido real (RF-FE-PER-006):
 
@@ -151,11 +173,12 @@ Los tres placeholders de `PersonDetailPage` (Expedientes «FE-S5», Pensionado �
 
 ## 3. Estado actual
 
-**Rama activa**: `feat/task-85-86-consulta-fuc-declaracion-fallecimiento`
-**Spec OpenAPI consumida**: 1.47.0
+**Rama activa**: `feat/task-90-92-auditoria-spec-1490`
+**Spec OpenAPI consumida**: 1.49.0
 **Último commit**: ver `git log --oneline -3`
 
 ### Tareas completadas
+- Task 90/92 (spec 1.49.0): guards de borrado por expediente en mocks (422 contractuales con sondas exportadas de pension-cases) + página de Auditoría (listado filtrable, dif expandible, export CSV con audit.export, deep-link por sujeto) — ver secciones propias arriba
 - Task 72/73 (spec 1.31.0): pagos iniciales, meses imputables, idioma del usuario
 - Task 74 Bloque C (spec 1.32.0): catálogo diseases, eje retirement_type, bloque invalidez en PensionCase
 - Tasks 75/76 (spec 1.34.0): configuración de invalidez (reglas, brackets, modificaciones especiales, reglas de beneficiario)
