@@ -1,0 +1,48 @@
+{
+  "page": {
+    "title": "Auditoría",
+    "description": "Bitácora de acciones y trazabilidad del sistema"
+  },
+  "filters": {
+    "event": "Evento",
+    "event_all": "Todos los eventos",
+    "causer": "Autor (cuenta)",
+    "causer_placeholder": "Id de la cuenta",
+    "from": "Desde",
+    "to": "Hasta",
+    "advanced": "Filtros avanzados",
+    "subject_type": "Tipo de sujeto",
+    "subject_id": "Id del sujeto",
+    "clear": "Limpiar filtros"
+  },
+  "list": {
+    "columns": {
+      "date": "Fecha y hora",
+      "event": "Evento",
+      "description": "Descripción",
+      "causer": "Autor",
+      "request_id": "Solicitud"
+    },
+    "empty": "Sin entradas de auditoría",
+    "empty_description": "No hay entradas que coincidan con los filtros aplicados."
+  },
+  "events": {
+    "created": "Creación",
+    "updated": "Actualización",
+    "deleted": "Eliminación",
+    "restored": "Restauración"
+  },
+  "detail": {
+    "show": "Ver detalle",
+    "hide": "Ocultar detalle",
+    "old": "Valor previo",
+    "changes": "Valores nuevos",
+    "no_diff": "Esta entrada no tiene valores previos ni nuevos."
+  },
+  "export": {
+    "button": "Exportar CSV",
+    "success": "Bitácora exportada correctamente",
+    "error": "Ocurrió un error al exportar la bitácora",
+    "forbidden": "No tiene permiso para exportar la bitácora"
+  }
+}

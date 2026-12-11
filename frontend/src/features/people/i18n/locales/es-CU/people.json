@@ -145,7 +145,8 @@
         "updated": "Actualización",
         "deleted": "Eliminación",
         "restored": "Restauración"
-      }
+      },
+      "see_all": "Ver todo en Auditoría"
     },
     "fields": {
       "identity_number": "Carné de identidad",

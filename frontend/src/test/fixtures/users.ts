@@ -56,7 +56,7 @@ const AUDITOR_PERMISSIONS = [
   'cases.view', 'people.view', 'organizations.view', 'legalbases.view',
   'pensioners.view', 'payments.view', 'payments.export',
   'reports.view', 'reports.export',
-  'audit.view',
+  'audit.view', 'audit.export',
   'catalogs.view', 'settings.view',
 ] as const;
 

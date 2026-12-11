@@ -145,7 +145,8 @@
         "updated": "Update",
         "deleted": "Deletion",
         "restored": "Restoration"
-      }
+      },
+      "see_all": "View full audit log"
     },
     "fields": {
       "identity_number": "Identity card",
