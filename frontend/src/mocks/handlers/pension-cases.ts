@@ -78,6 +78,50 @@ let nextCycleId = 100;
 let nextIncomeId = 100;
 let nextTransitionId = 100;
 
+/**
+ * Sondas de los guards de eliminación (Task 90, corrección de usuario
+ * 2026-11-27, D-9001..D-9003) — espejo de `ApprovedCaseProbeInterface`
+ * (People) y `EmployerCaseProbeInterface` (Organizations), implementadas por
+ * PensionCases en el backend (el dueño de las filas).
+ *
+ * El DELETE del mock remueve la fila del map, así que estas sondas solo ven
+ * expedientes VIVOS — el borrado lógico libera a personas y entidades, como
+ * el backend (SGP-34).
+ */
+
+/**
+ * True cuando la persona participa en un expediente RESUELTO (aprobado o
+ * declarado fallecido) como promovente, presentador, familiar con derecho
+ * (beneficiario) o tutor. Los expedientes en trámite y los rechazados NO
+ * bloquean; los eliminados ya no están en el map.
+ */
+export function personParticipatesInResolvedCase(personId: number): boolean {
+  for (const c of cases.values()) {
+    if (c.status !== 'approved' && c.status !== 'deceased') continue;
+    const surfaces: Array<number | null | undefined> = [
+      c.applicant_person_id,
+      (c as { filed_by_person_id?: number | null }).filed_by_person_id,
+      ...(c.entitled_relatives ?? []).flatMap((r) => {
+        const rel = r as { beneficiary_person_id?: number | null; tutor_person_id?: number | null };
+        return [rel.beneficiary_person_id, rel.tutor_person_id];
+      }),
+    ];
+    if (surfaces.some((id) => id === personId)) return true;
+  }
+  return false;
+}
+
+/**
+ * True cuando la entidad es la entidad empleadora (employer_entity_id) de
+ * cualquier expediente VIVO — CUALQUIER estado, no solo los resueltos.
+ */
+export function entityIsEmployerOfLiveCase(entityId: number): boolean {
+  for (const c of cases.values()) {
+    if (c.employer_entity_id === entityId) return true;
+  }
+  return false;
+}
+
 // Historial append-only de transiciones por expediente (caso_id → filas)
 // S6, RF-EXP-009. Se siembra con una transición inicial para los casos aprobados/denegados.
 const caseHistory = new Map<number, components['schemas']['PensionCaseHistory'][]>([

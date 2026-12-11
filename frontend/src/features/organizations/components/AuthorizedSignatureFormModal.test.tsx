@@ -41,7 +41,9 @@ describe('AuthorizedSignatureFormModal — error visible con rango de vigencia i
     server.resetHandlers();
   });
 
-  it('muestra el toast del 422 cuando vigencia desde > vigencia hasta', async () => {
+  // Timeout ampliado: dos búsquedas async (persona y cargo) + dos
+  // datepickers sobre el presupuesto de 5s por defecto en entornos lentos.
+  it('muestra el toast del 422 cuando vigencia desde > vigencia hasta', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
     render(
       <TestWrapper>

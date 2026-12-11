@@ -259,7 +259,7 @@ export function PeopleListPage() {
                 type="button"
                 variant="destructive"
                 onClick={async () => {
-                  await deleteMutation.mutateAsync(deletePerson.id!);
+                  try { await deleteMutation.mutateAsync(deletePerson.id!); } catch { /* toast handled by mutation.onError */ }
                   setDeletePerson(null);
                 }}
                 disabled={deleteMutation.isPending}

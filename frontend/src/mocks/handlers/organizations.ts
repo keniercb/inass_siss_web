@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { Entity, Office, AuthorizedSignature } from '@/types/domain';
+import { entityIsEmployerOfLiveCase } from './pension-cases';
 
 const API_BASE = 'http://localhost:8000/api/v1';
 
@@ -56,7 +57,22 @@ export const organizationsHandlers = [
     if (body.code !== undefined && body.code !== e.code) return HttpResponse.json({ message: 'El código no se puede modificar.', errors: { code: ['El código no se puede modificar.'] } }, { status: 422 });
     const updated: Entity = { ...e, ...body, updated_at: new Date().toISOString() } as Entity; entities.set(id, updated); return HttpResponse.json({ data: updated });
   }),
-  http.delete(`${API_BASE}/entities/:id`, ({ params }) => { const id = parseInt(params.id as string, 10); const e = entities.get(id); if (!e) return HttpResponse.json({ message: 'No encontrado.' }, { status: 404 }); if (id <= 3) return HttpResponse.json({ message: 'Has references.' }, { status: 409 }); e.deactivated_at = new Date().toISOString(); return HttpResponse.json({ message: 'Deactivated.' }); }),
+  // DELETE /entities/{id} — guard de la entidad empleadora (Task 90, spec
+  // 1.48.0): 422 cuando la entidad figura como entidad empleadora de un
+  // expediente VIVO (cualquier estado) — el expediente jamás queda sin patrono.
+  http.delete(`${API_BASE}/entities/:id`, ({ params }) => {
+    const id = parseInt(params.id as string, 10);
+    const e = entities.get(id);
+    if (!e) return HttpResponse.json({ message: 'No encontrado.' }, { status: 404 });
+    if (entityIsEmployerOfLiveCase(id)) {
+      return HttpResponse.json(
+        { message: 'No se puede eliminar la entidad porque figura como entidad empleadora en un expediente.' },
+        { status: 422 },
+      );
+    }
+    e.deactivated_at = new Date().toISOString();
+    return HttpResponse.json({ message: 'Deactivated.' });
+  }),
 
   // Entity signatures
   http.get(`${API_BASE}/entities/:id/signatures`, ({ params }) => {

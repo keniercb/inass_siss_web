@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EntitiesListPage } from './EntitiesListPage';
+import { ToastContainer } from '@/components/ui/Toast';
 import { server } from '@/mocks/server';
 import { useAuthStore } from '@/store/auth-store';
 import type { AuthUser } from '@/store/auth-store';
@@ -35,6 +36,7 @@ function TestWrapper() {
           <Route path="/entidades/:id" element={<div>detalle</div>} />
         </Routes>
       </MemoryRouter>
+      <ToastContainer />
     </QueryClientProvider>
   );
 }
@@ -80,6 +82,46 @@ describe('EntitiesListPage — editar precarga los datos registrados', () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue('La Habana')).toBeInTheDocument();
       expect(screen.getByDisplayValue('La Habana Vieja')).toBeInTheDocument();
+    }, { timeout: 3000 });
+  });
+});
+
+/**
+ * Guard de la entidad empleadora (corrección de usuario del backend, spec
+ * 1.48.0): DELETE /entities/{id} responde 422 con mensaje propio cuando la
+ * entidad es la entidad empleadora de cualquier expediente VIVO — cualquier
+ * estado. El toast del listado presenta el mensaje del backend como detalle.
+ */
+describe('EntitiesListPage — guard de borrado por expediente asociado', () => {
+  beforeEach(() => {
+    server.resetHandlers();
+    useAuthStore.getState().login('test-token', adminUser);
+  });
+
+  it('bloquea con el 422 del backend a la entidad empleadora de expedientes vivos', async () => {
+    const user = userEvent.setup();
+    render(<TestWrapper />);
+
+    // El listado carga la primera entidad del seed (EMP001 — empleadora de
+    // los expedientes 1, 3 y 5)
+    await waitFor(() => {
+      expect(screen.getByText('EMP001')).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Botón «Desactivar» de la primera fila
+    const firstDelete = screen.getAllByTitle('Desactivar')[0];
+    if (!firstDelete) throw new Error('No hay botones de desactivar en el listado');
+    await user.click(firstDelete);
+
+    // Confirmar en el diálogo (el botón comparte texto con los de las filas)
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Desactivar' }));
+
+    // El mensaje del backend viaja como detalle del toast
+    await waitFor(() => {
+      expect(
+        screen.getByText(/No se puede eliminar la entidad porque figura como entidad empleadora en un expediente/),
+      ).toBeInTheDocument();
     }, { timeout: 3000 });
   });
 });
