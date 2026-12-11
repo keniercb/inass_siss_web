@@ -89,7 +89,7 @@ export function DisabilityConfigPage() {
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
                           <button onClick={() => setModal({ type: 'rule', rule })} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><Pencil className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => deleteRuleMutation.mutate(rule.id!)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => deleteRuleMutation.mutate(rule)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       </td>
                     )}
@@ -136,7 +136,7 @@ export function DisabilityConfigPage() {
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
                           <button onClick={() => setModal({ type: 'special', modification: mod })} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><Pencil className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => deleteSpecialMutation.mutate(mod.id!)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => deleteSpecialMutation.mutate(mod)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       </td>
                     )}
@@ -183,7 +183,7 @@ export function DisabilityConfigPage() {
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
                           <button onClick={() => setModal({ type: 'beneficiary', rule })} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground"><Pencil className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => deleteBeneficiaryMutation.mutate(rule.id!)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => deleteBeneficiaryMutation.mutate(rule)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       </td>
                     )}

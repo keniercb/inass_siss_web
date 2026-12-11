@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
+import { ifMatchHeaders, resolveDeleteTarget, type IfMatchEntity } from '@/lib/if-match';
 import type { Entity, Office, AuthorizedSignature } from '@/types/domain';
 import type { EntityInput, OfficeInput, AuthorizedSignatureInput } from '../schemas/organization.schema';
 
@@ -38,8 +39,10 @@ export function useUpdateEntity() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async ({ id, input }: { id: number | string; input: EntityInput }) => {
-      const response = await http.patch<ApiResponse<Entity>>(`/entities/${id}`, input);
+    mutationFn: async ({ id, input, entity }: { id: number | string; input: EntityInput; entity?: Entity | null }) => {
+      const response = await http.patch<ApiResponse<Entity>>(`/entities/${id}`, input, {
+        headers: ifMatchHeaders(entity),
+      });
       return response.data.data;
     },
     onSuccess: (resource, { id }) => {
@@ -63,7 +66,10 @@ export function useDeleteEntity() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => { await http.delete(`/entities/${id}`); },
+    mutationFn: async (input: Entity | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as Entity & IfMatchEntity);
+      await http.delete(`/entities/${id}`, { headers: ifMatchHeaders(source) });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['entities', 'list'] });
       toast.success(t('entities.delete.success'));
@@ -106,8 +112,10 @@ export function useUpdateOffice() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async ({ id, input }: { id: number | string; input: OfficeInput }) => {
-      const response = await http.patch<ApiResponse<Office>>(`/offices/${id}`, input);
+    mutationFn: async ({ id, input, office }: { id: number | string; input: OfficeInput; office?: Office | null }) => {
+      const response = await http.patch<ApiResponse<Office>>(`/offices/${id}`, input, {
+        headers: ifMatchHeaders(office),
+      });
       return response.data.data;
     },
     onSuccess: (resource, { id }) => {
@@ -131,7 +139,10 @@ export function useDeleteOffice() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => { await http.delete(`/offices/${id}`); },
+    mutationFn: async (input: Office | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as Office & IfMatchEntity);
+      await http.delete(`/offices/${id}`, { headers: ifMatchHeaders(source) });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['offices', 'list'] });
       toast.success(t('offices.delete.success'));
@@ -179,9 +190,10 @@ export function useDeleteSignature(entityId: number | string) {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (signatureId: number | string) => {
+    mutationFn: async (input: AuthorizedSignature | IfMatchEntity | number | string) => {
       // DELETE /authorized-signatures/{id} (top-level, docs.json)
-      await http.delete(`/authorized-signatures/${signatureId}`);
+      const { id, source } = resolveDeleteTarget(input as AuthorizedSignature & IfMatchEntity);
+      await http.delete(`/authorized-signatures/${id}`, { headers: ifMatchHeaders(source) });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['entities', 'signatures', String(entityId)] });

@@ -23,7 +23,7 @@ export function UsersListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [formOpen, setFormOpen] = useState(false);
   const [editUser, setEditUser] = useState<User | null>(null);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteUser, setDeleteUser] = useState<User | null>(null);
   const [resetPasswordUser, setResetPasswordUser] = useState<User | null>(null);
   const [resetPassword, setResetPassword] = useState('');
   const [showResetPassword, setShowResetPassword] = useState(false);
@@ -101,10 +101,10 @@ export function UsersListPage() {
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1">
                       {u.status === 'active' && !u.locked && <button onClick={() => { setEditUser(u); setFormOpen(true); }} className="p-1.5 rounded hover:bg-muted" title={tc('actions.edit')}><Edit className="w-4 h-4" /></button>}
-                      {u.locked && <button onClick={() => unlockMutation.mutate(u.id!)} className="p-1.5 rounded hover:bg-muted text-primary" title={t('unlock.title')}><Unlock className="w-4 h-4" /></button>}
+                      {u.locked && <button onClick={() => unlockMutation.mutate(u)} className="p-1.5 rounded hover:bg-muted text-primary" title={t('unlock.title')}><Unlock className="w-4 h-4" /></button>}
                       <button onClick={() => setResetPasswordUser(u)} className="p-1.5 rounded hover:bg-muted text-primary" title={t('reset_password.title')}><KeyRound className="w-4 h-4" /></button>
-                      {u.status === 'active' && <button onClick={() => setDeleteId(u.id!)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive" title={tc('actions.deactivate')}><Trash2 className="w-4 h-4" /></button>}
-                      {u.status === 'inactive' && <button onClick={() => restoreMutation.mutate(u.id!)} className="p-1.5 rounded hover:bg-muted text-success" title={t('restore.title')}><RotateCcw className="w-4 h-4" /></button>}
+                      {u.status === 'active' && <button onClick={() => setDeleteUser(u)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive" title={tc('actions.deactivate')}><Trash2 className="w-4 h-4" /></button>}
+                      {u.status === 'inactive' && <button onClick={() => restoreMutation.mutate(u)} className="p-1.5 rounded hover:bg-muted text-success" title={t('restore.title')}><RotateCcw className="w-4 h-4" /></button>}
                     </div>
                   </td>
                 )}
@@ -116,9 +116,9 @@ export function UsersListPage() {
         {meta && meta.total > 0 && <Pagination currentPage={meta.current_page} lastPage={meta.last_page} perPage={meta.per_page} total={meta.total} onChange={(p, pp) => updateParams({ page: p, ...(pp ? { per_page: pp } : {}) })} />}
       </div>
       {formOpen && <UserFormModal user={editUser ?? undefined} onClose={() => { setFormOpen(false); setEditUser(null); }} />}
-      {deleteId !== null && (
-        <Dialog open onClose={() => setDeleteId(null)} title={t('delete.title')} size="sm">
-          <div className="space-y-4"><p className="text-sm">{t('delete.confirm')}</p><div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDeleteId(null)}>{tc('actions.cancel')}</Button><Button type="button" variant="destructive" onClick={async () => { try { await deleteMutation.mutateAsync(deleteId); } catch { /* error handled by mutation.onError */ } setDeleteId(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('delete.confirm_button')}</Button></div></div>
+      {deleteUser && (
+        <Dialog open onClose={() => setDeleteUser(null)} title={t('delete.title')} size="sm">
+          <div className="space-y-4"><p className="text-sm">{t('delete.confirm')}</p><div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDeleteUser(null)}>{tc('actions.cancel')}</Button><Button type="button" variant="destructive" onClick={async () => { try { await deleteMutation.mutateAsync(deleteUser); } catch { /* error handled by mutation.onError */ } setDeleteUser(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('delete.confirm_button')}</Button></div></div>
         </Dialog>
       )}
       {resetPasswordUser && (
@@ -134,7 +134,7 @@ export function UsersListPage() {
               </div>
               {resetPassword.length > 0 && resetPassword.length < 8 && <p className="text-xs text-destructive">{t('form.password_min')}</p>}
             </div>
-            <div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => { setResetPasswordUser(null); setResetPassword(''); setShowResetPassword(false); }}>{tc('actions.cancel')}</Button><Button type="button" disabled={resetPassword.length < 8 || resetPwdMutation.isPending} onClick={async () => { try { await resetPwdMutation.mutateAsync({ id: resetPasswordUser.id!, input: { password: resetPassword } }); } catch { /* error handled by mutation.onError */ } setResetPasswordUser(null); setResetPassword(''); setShowResetPassword(false); }}>{resetPwdMutation.isPending ? tc('status.loading') + '…' : t('reset_password.confirm')}</Button></div>
+            <div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => { setResetPasswordUser(null); setResetPassword(''); setShowResetPassword(false); }}>{tc('actions.cancel')}</Button><Button type="button" disabled={resetPassword.length < 8 || resetPwdMutation.isPending} onClick={async () => { try { await resetPwdMutation.mutateAsync({ id: resetPasswordUser.id!, input: { password: resetPassword }, user: resetPasswordUser }); } catch { /* error handled by mutation.onError */ } setResetPasswordUser(null); setResetPassword(''); setShowResetPassword(false); }}>{resetPwdMutation.isPending ? tc('status.loading') + '…' : t('reset_password.confirm')}</Button></div>
           </div>
         </Dialog>
       )}

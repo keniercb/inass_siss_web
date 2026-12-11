@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
+import { ifMatchHeaders, resolveDeleteTarget, type IfMatchEntity } from '@/lib/if-match';
 import type { components } from '@/types/api';
 import type { PersonInput, DeathRegistrationInput } from '../schemas/person.schema';
 import type { AxiosError } from 'axios';
@@ -47,8 +48,10 @@ export function useUpdatePerson() {
   const { toastApiError } = useApiError();
 
   return useMutation({
-    mutationFn: async ({ id, input }: { id: number | string; input: PersonInput }) => {
-      const response = await http.patch<ApiResponse<Person>>(`/people/${id}`, input);
+    mutationFn: async ({ id, input, person }: { id: number | string; input: PersonInput; person?: Person | null }) => {
+      const response = await http.patch<ApiResponse<Person>>(`/people/${id}`, input, {
+        headers: ifMatchHeaders(person),
+      });
       return response.data.data;
     },
     onSuccess: (resource, { id }) => {
@@ -74,8 +77,9 @@ export function useDeletePerson() {
   const { toastApiError } = useApiError();
 
   return useMutation({
-    mutationFn: async (id: number | string) => {
-      await http.delete(`/people/${id}`);
+    mutationFn: async (input: Person | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as Person & IfMatchEntity);
+      await http.delete(`/people/${id}`, { headers: ifMatchHeaders(source) });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['people', 'list'] });
@@ -142,8 +146,10 @@ export function useRegisterDeath() {
   const toast = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, input }: { id: number | string; input: DeathRegistrationInput }) => {
-      const response = await http.post<ApiResponse<Person>>(`/people/${id}/death`, input);
+    mutationFn: async ({ id, input, person }: { id: number | string; input: DeathRegistrationInput; person?: Person | null }) => {
+      const response = await http.post<ApiResponse<Person>>(`/people/${id}/death`, input, {
+        headers: ifMatchHeaders(person),
+      });
       return response.data.data;
     },
     onSuccess: (resource, { id }) => {

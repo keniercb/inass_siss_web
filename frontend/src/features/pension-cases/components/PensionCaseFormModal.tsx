@@ -232,7 +232,7 @@ export function PensionCaseFormModal({ pensionCase, onClose }: PensionCaseFormMo
           death_certificate_date: isFallecimientoCase ? (deathCertificateDate || null) : null,
           forced_age_retirement: isFallecimientoCase ? forcedAgeRetirement : null,
         };
-        await updateMutation.mutateAsync({ id: pensionCase.id!, input: updateInput });
+        await updateMutation.mutateAsync({ id: pensionCase.id!, input: updateInput, pensionCase });
       } else {
         await createMutation.mutateAsync(input);
       }

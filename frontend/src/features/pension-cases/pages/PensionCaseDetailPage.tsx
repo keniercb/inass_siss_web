@@ -61,10 +61,10 @@ export function PensionCaseDetailPage() {
   const canEdit = can('cases.edit');
 
   // Mutaciones de eliminación de subregistros (al nivel del componente, no en onClick)
-  const removeSalaryMutation = useRemoveSalaryRecord(id);
-  const removeServiceMutation = useRemoveServiceRecord(id);
-  const removeWorkCycleMutation = useRemoveWorkCycle(id);
-  const removeIncomeConceptMutation = useRemoveIncomeConceptRecord(id);
+  const removeSalaryMutation = useRemoveSalaryRecord(id, pensionCase?.updated_at);
+  const removeServiceMutation = useRemoveServiceRecord(id, pensionCase?.updated_at);
+  const removeWorkCycleMutation = useRemoveWorkCycle(id, pensionCase?.updated_at);
+  const removeIncomeConceptMutation = useRemoveIncomeConceptRecord(id, pensionCase?.updated_at);
 
   // Copia heredada de una declaración de fallecimiento: la fila nació con el
   // expediente derivado y su eliminación está bloqueada por contrato (422).
@@ -189,7 +189,7 @@ export function PensionCaseDetailPage() {
       )}
 
       {activeTab === 'relatives' && (
-        <EntitledRelativesTab pensionCase={pensionCase} caseId={id} canEdit={canEdit} onAdd={() => setRelativesModal(true)} t={t} />
+        <EntitledRelativesTab pensionCase={pensionCase} caseId={id} caseUpdatedAt={pensionCase.updated_at} canEdit={canEdit} onAdd={() => setRelativesModal(true)} t={t} />
       )}
       {activeTab === 'history' && (
         <HistoryTab caseId={id} t={t} />
@@ -199,17 +199,18 @@ export function PensionCaseDetailPage() {
       )}
 
       {/* Modales de subregistros */}
-      {subModal === 'salary' && <SalaryRecordModal caseId={id} onClose={() => setSubModal(null)} />}
-      {subModal === 'service' && <ServiceRecordModal caseId={id} onClose={() => setSubModal(null)} />}
-      {subModal === 'cycle' && <WorkCycleModal caseId={id} onClose={() => setSubModal(null)} />}
-      {subModal === 'income' && <IncomeConceptRecordModal caseId={id} onClose={() => setSubModal(null)} />}
+      {subModal === 'salary' && <SalaryRecordModal caseId={id} caseUpdatedAt={pensionCase.updated_at} onClose={() => setSubModal(null)} />}
+      {subModal === 'service' && <ServiceRecordModal caseId={id} caseUpdatedAt={pensionCase.updated_at} onClose={() => setSubModal(null)} />}
+      {subModal === 'cycle' && <WorkCycleModal caseId={id} caseUpdatedAt={pensionCase.updated_at} onClose={() => setSubModal(null)} />}
+      {subModal === 'income' && <IncomeConceptRecordModal caseId={id} caseUpdatedAt={pensionCase.updated_at} onClose={() => setSubModal(null)} />}
 
-      {relativesModal && <EntitledRelativeFormModal caseId={id} onClose={() => setRelativesModal(false)} />}
+      {relativesModal && <EntitledRelativeFormModal caseId={id} caseUpdatedAt={pensionCase.updated_at} onClose={() => setRelativesModal(false)} />}
 
       {/* Modal de transición de estado */}
       {transitionOpen && (
         <CaseTransitionModal
           caseId={id}
+          caseUpdatedAt={pensionCase.updated_at}
           currentStatus={currentStatus}
           pensionTypeId={pensionCase.pension_type_id}
           onClose={() => setTransitionOpen(false)}
@@ -452,14 +453,15 @@ function SubrecordSection({ title, onAdd, addLabel, children }: { title: string;
  * Cada fila tiene: persona beneficiaria, tipo, agencia de cobro, cuenta, tutor, monto asignado.
  * Add (POST) + Delete (DELETE) via subresource endpoints.
  */
-function EntitledRelativesTab({ pensionCase, caseId, canEdit, onAdd, t }: {
+function EntitledRelativesTab({ pensionCase, caseId, caseUpdatedAt, canEdit, onAdd, t }: {
   pensionCase: PensionCase;
   caseId: string;
+  caseUpdatedAt?: string | null;
   canEdit: boolean;
   onAdd: () => void;
   t: (key: string) => string;
 }) {
-  const removeMutation = useRemoveEntitledRelative(caseId);
+  const removeMutation = useRemoveEntitledRelative(caseId, caseUpdatedAt);
   const relatives = pensionCase.entitled_relatives ?? [];
 
   return (
@@ -964,17 +966,17 @@ function EmptyTab({ icon: Icon, title, desc }: { icon: React.ComponentType<{ cla
 }
 
 // Modales de subregistros
-function SalaryRecordModal({ caseId, onClose }: { caseId: string; onClose: () => void }) {
+function SalaryRecordModal({ caseId, caseUpdatedAt, onClose }: { caseId: string; caseUpdatedAt?: string | null; onClose: () => void }) {
   const { t } = useTranslation('pension-cases'); const { t: tc } = useTranslation('common');
-  const mutation = useAddSalaryRecord(caseId);
+  const mutation = useAddSalaryRecord(caseId, caseUpdatedAt);
   const [year, setYear] = useState(''); const [salary, setSalary] = useState('');
   const reset = () => { setYear(''); setSalary(''); };
   return <Dialog open onClose={onClose} title={t('salary.add')} size="md"><div className="grid grid-cols-2 gap-3"><div><label className="block text-sm font-medium mb-1">{t('salary.form.year')} *</label><Input type="number" min="1950" max={new Date().getFullYear() + 1} value={year} onChange={(e) => setYear(e.target.value)} /></div><div><label className="block text-sm font-medium mb-1">{t('salary.form.earned_salary')} *</label><Input type="number" step="0.01" min="0" value={salary} onChange={(e) => setSalary(e.target.value)} /></div><div className="col-span-2 flex justify-end gap-2 pt-4 border-t border-border"><Button variant="outline" onClick={onClose}>{tc('actions.close')}</Button><Button disabled={!year || !salary || mutation.isPending} onClick={async () => { try { await mutation.mutateAsync({ year: Number(year), earned_salary: Number(salary) } as SalaryRecordInput); reset(); } catch { /* error handled by mutation.onError toast */ } }}>{mutation.isPending ? tc('status.loading') + '…' : tc('actions.save_and_continue')}</Button></div></div></Dialog>;
 }
 
-function ServiceRecordModal({ caseId, onClose }: { caseId: string; onClose: () => void }) {
+function ServiceRecordModal({ caseId, caseUpdatedAt, onClose }: { caseId: string; caseUpdatedAt?: string | null; onClose: () => void }) {
   const { t } = useTranslation('pension-cases'); const { t: tc } = useTranslation('common');
-  const mutation = useAddServiceRecord(caseId);
+  const mutation = useAddServiceRecord(caseId, caseUpdatedAt);
   const [entityId, setEntityId] = useState(0); const [startDate, setStartDate] = useState(''); const [endDate, setEndDate] = useState(''); const [isAppendix, setIsAppendix] = useState(false); const [formaDeclaracion, setFormaDeclaracion] = useState<'Documental' | 'Testifical' | null>(null);
   const reset = () => { setEntityId(0); setStartDate(''); setEndDate(''); setIsAppendix(false); setFormaDeclaracion(null); };
   // Cargar entidades del backend
@@ -1011,17 +1013,17 @@ function ServiceRecordModal({ caseId, onClose }: { caseId: string; onClose: () =
   </div></Dialog>;
 }
 
-function WorkCycleModal({ caseId, onClose }: { caseId: string; onClose: () => void }) {
+function WorkCycleModal({ caseId, caseUpdatedAt, onClose }: { caseId: string; caseUpdatedAt?: string | null; onClose: () => void }) {
   const { t } = useTranslation('pension-cases'); const { t: tc } = useTranslation('common');
-  const mutation = useAddWorkCycle(caseId);
+  const mutation = useAddWorkCycle(caseId, caseUpdatedAt);
   const [planned, setPlanned] = useState(''); const [actual, setActual] = useState(''); const [count, setCount] = useState('');
   const reset = () => { setPlanned(''); setActual(''); setCount(''); };
   return <Dialog open onClose={onClose} title={t('cycle.add')} size="md"><div className="grid grid-cols-2 gap-3"><div><label className="block text-sm font-medium mb-1">{t('cycle.form.planned_days')} *</label><Input type="number" min="0" value={planned} onChange={(e) => setPlanned(e.target.value)} /></div><div><label className="block text-sm font-medium mb-1">{t('cycle.form.actual_days')} *</label><Input type="number" min="0" value={actual} onChange={(e) => setActual(e.target.value)} /></div><div className="col-span-2"><label className="block text-sm font-medium mb-1">{t('cycle.form.cycles_count')} *</label><Input type="number" min="0" value={count} onChange={(e) => setCount(e.target.value)} /></div><div className="col-span-2 flex justify-end gap-2 pt-4 border-t border-border"><Button variant="outline" onClick={onClose}>{tc('actions.close')}</Button><Button disabled={!planned || !actual || !count || mutation.isPending} onClick={async () => { try { await mutation.mutateAsync({ planned_days: Number(planned), actual_days: Number(actual), cycles_count: Number(count) } as WorkCycleInput); reset(); } catch { /* error handled by mutation.onError toast */ } }}>{mutation.isPending ? tc('status.loading') + '…' : tc('actions.save_and_continue')}</Button></div></div></Dialog>;
 }
 
-function IncomeConceptRecordModal({ caseId, onClose }: { caseId: string; onClose: () => void }) {
+function IncomeConceptRecordModal({ caseId, caseUpdatedAt, onClose }: { caseId: string; caseUpdatedAt?: string | null; onClose: () => void }) {
   const { t } = useTranslation('pension-cases'); const { t: tc } = useTranslation('common');
-  const mutation = useAddIncomeConceptRecord(caseId);
+  const mutation = useAddIncomeConceptRecord(caseId, caseUpdatedAt);
   const [conceptId, setConceptId] = useState(0); const [appliedPercent, setAppliedPercent] = useState('');
   // resetKey fuerza el remount del CatalogSearchSelect (que mantiene estado interno)
   const [resetKey, setResetKey] = useState(0);

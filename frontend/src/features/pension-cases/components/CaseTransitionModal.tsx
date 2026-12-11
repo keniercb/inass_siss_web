@@ -18,6 +18,8 @@ import { cn } from '@/lib/utils';
 
 interface CaseTransitionModalProps {
   caseId: number | string;
+  /** `updated_at` del expediente (validador If-Match de la transición). */
+  caseUpdatedAt?: string | null;
   currentStatus: CaseStatus;
   /** Tipo de pensión del expediente — la declaración de fallecimiento solo
    *  procede desde la rama NO fallecimiento (el backend rechaza el resto 422;
@@ -55,12 +57,12 @@ const STATUS_ICONS: Record<CaseStatus, React.ComponentType<{ className?: string 
  * La pre-validación de nota ≥ 10 caracteres se hace en el schema (UX);
  * el backend valida autoritativamente en 422.
  */
-export function CaseTransitionModal({ caseId, currentStatus, pensionTypeId, onClose }: CaseTransitionModalProps) {
+export function CaseTransitionModal({ caseId, caseUpdatedAt, currentStatus, pensionTypeId, onClose }: CaseTransitionModalProps) {
   const { t } = useTranslation('pension-cases');
   const { t: tc } = useTranslation('common');
   const can = usePermiso();
   const navigate = useNavigate();
-  const mutation = useCaseTransition(caseId);
+  const mutation = useCaseTransition(caseId, caseUpdatedAt);
 
   // Rama del tipo de pensión — la declaración de fallecimiento solo procede
   // desde un expediente de rama NO fallecimiento.

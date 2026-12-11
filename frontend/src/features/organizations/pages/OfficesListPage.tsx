@@ -31,7 +31,7 @@ export function OfficesListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [formOpen, setFormOpen] = useState(false);
   const [editOffice, setEditOffice] = useState<Office | null>(null);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteOffice, setDeleteOffice] = useState<Office | null>(null);
 
   const page = parseInt(searchParams.get('page') ?? '1', 10);
   const per_page = parseInt(searchParams.get('per_page') ?? '15', 10);
@@ -89,7 +89,7 @@ export function OfficesListPage() {
                 <td className="px-4 py-3">{o.address}</td>
                 <td className="px-4 py-3 text-right font-mono text-xs">{o.cases_count ?? '—'}</td>
                 <td className="px-4 py-3 text-right font-mono text-xs">{o.scope_cases_count ?? '—'}</td>
-                {canManage && <td className="px-4 py-3 text-right"><div className="inline-flex items-center gap-1"><button onClick={() => { setEditOffice(o); setFormOpen(true); }} className="p-1.5 rounded hover:bg-muted"><Edit className="w-4 h-4" /></button><button onClick={() => setDeleteId(o.id!)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-4 h-4" /></button></div></td>}
+                {canManage && <td className="px-4 py-3 text-right"><div className="inline-flex items-center gap-1"><button onClick={() => { setEditOffice(o); setFormOpen(true); }} className="p-1.5 rounded hover:bg-muted"><Edit className="w-4 h-4" /></button><button onClick={() => setDeleteOffice(o)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-4 h-4" /></button></div></td>}
               </tr>
             ))}
           </tbody>
@@ -97,9 +97,9 @@ export function OfficesListPage() {
         {meta && meta.total > 0 && <Pagination currentPage={meta.current_page} lastPage={meta.last_page} perPage={meta.per_page} total={meta.total} onChange={(p, pp) => updateParams({ page: p, ...(pp ? { per_page: pp } : {}) })} />}
       </div>
       {formOpen && <OfficeFormModal office={editOffice} onClose={() => { setFormOpen(false); setEditOffice(null); }} />}
-      {deleteId !== null && (
-        <Dialog open onClose={() => setDeleteId(null)} title={t('offices.delete.title')} size="sm">
-          <div className="space-y-4"><p className="text-sm">{t('offices.delete.confirm')}</p><div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDeleteId(null)}>{tc('actions.cancel')}</Button><Button type="button" variant="destructive" onClick={async () => { await deleteMutation.mutateAsync(deleteId); setDeleteId(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('offices.delete.confirm_button')}</Button></div></div>
+      {deleteOffice && (
+        <Dialog open onClose={() => setDeleteOffice(null)} title={t('offices.delete.title')} size="sm">
+          <div className="space-y-4"><p className="text-sm">{t('offices.delete.confirm')}</p><div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDeleteOffice(null)}>{tc('actions.cancel')}</Button><Button type="button" variant="destructive" onClick={async () => { await deleteMutation.mutateAsync(deleteOffice); setDeleteOffice(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('offices.delete.confirm_button')}</Button></div></div>
         </Dialog>
       )}
     </div>
@@ -121,7 +121,7 @@ function OfficeFormModal({ office, onClose }: { office: Office | null; onClose: 
   useEffect(() => { if (!isEdit) form.setValue('municipality_id', 0); }, [selectedProvinceId, form, isEdit]);
 
   const onSubmit = form.handleSubmit(async (input) => {
-    try { if (isEdit && office) { await updateMutation.mutateAsync({ id: office.id!, input }); } else { await createMutation.mutateAsync(input); } onClose(); } catch (err) { handleFormError(err, form, toast, t(isEdit ? 'offices.update.error' : 'offices.create.error')); }
+    try { if (isEdit && office) { await updateMutation.mutateAsync({ id: office.id!, input, office }); } else { await createMutation.mutateAsync(input); } onClose(); } catch (err) { handleFormError(err, form, toast, t(isEdit ? 'offices.update.error' : 'offices.create.error')); }
   });
 
   const selectClass = cn('flex h-10 w-full rounded-md border bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50');

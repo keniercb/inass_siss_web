@@ -15,15 +15,18 @@ import { TRANSITION_MATRIX, type InstrumentStatus, type InstrumentTransitionInpu
 export function PaymentInstrumentTransitionModal({
   instrumentId,
   currentStatus,
+  updatedAt,
   onClose,
 }: {
   instrumentId: number | string;
   currentStatus: InstrumentStatus;
+  /** `updated_at` del instrumento (validador If-Match). */
+  updatedAt?: string | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation('payment-instruments');
   const { t: tc } = useTranslation('common');
-  const mutation = useUpdateInstrumentStatus(instrumentId);
+  const mutation = useUpdateInstrumentStatus(instrumentId, updatedAt);
   const [target, setTarget] = useState<string>('');
 
   const allowed = TRANSITION_MATRIX[currentStatus] ?? [];

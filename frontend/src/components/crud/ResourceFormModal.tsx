@@ -44,6 +44,7 @@ export function ResourceFormModal<
         await updateMutation.mutateAsync({
           id: resource.id,
           input: input as unknown as TUpdateInput,
+          resource,
         });
       } else {
         await createMutation.mutateAsync(input as unknown as TCreateInput);

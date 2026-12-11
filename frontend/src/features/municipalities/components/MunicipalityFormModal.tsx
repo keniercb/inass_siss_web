@@ -96,6 +96,7 @@ export function MunicipalityFormModal<TResource, TCreateInput, TUpdateInput>({
         await updateMutation.mutateAsync({
           id: resource.id!,
           input: input as never,
+          resource,
         });
       } else {
         await createMutation.mutateAsync(input as never);

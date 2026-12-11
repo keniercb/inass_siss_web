@@ -96,7 +96,7 @@ export function UserFormModal({ user, onClose }: UserFormModalProps) {
     (input as Record<string, unknown>).office_id = officeId;
     try {
       if (isEdit && user) {
-        await updateMutation.mutateAsync({ id: user.id!, input: input as UpdateUserInput });
+        await updateMutation.mutateAsync({ id: user.id!, input: input as UpdateUserInput, user });
       } else {
         await createMutation.mutateAsync(input as CreateUserInput);
       }

@@ -23,7 +23,7 @@ export function EntitiesListPage() {
   // Entidad en edición: al abrir el modal desde «Editar» lleva el registro
   // para precargar los campos; null significa modo creación.
   const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteEntity, setDeleteEntity] = useState<Entity | null>(null);
 
   const page = parseInt(searchParams.get('page') ?? '1', 10);
   const per_page = parseInt(searchParams.get('per_page') ?? '15', 10);
@@ -105,7 +105,7 @@ export function EntitiesListPage() {
                     <button onClick={() => navigate(`/entidades/${e.id}`)} className="p-1.5 rounded hover:bg-muted" title={tc('actions.view')}><Eye className="w-4 h-4" /></button>
                     {canManage && <>
                       <button onClick={() => { setEditingEntity(e); setFormOpen(true); }} className="p-1.5 rounded hover:bg-muted" title={tc('actions.edit')}><Edit className="w-4 h-4" /></button>
-                      <button onClick={() => setDeleteId(e.id)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive" title={tc('actions.deactivate')}><Trash2 className="w-4 h-4" /></button>
+                      <button onClick={() => setDeleteEntity(e)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive" title={tc('actions.deactivate')}><Trash2 className="w-4 h-4" /></button>
                     </>}
                   </div>
                 </td>
@@ -122,13 +122,13 @@ export function EntitiesListPage() {
           onClose={() => { setFormOpen(false); setEditingEntity(null); }}
         />
       )}
-      {deleteId !== null && (
-        <Dialog open onClose={() => setDeleteId(null)} title={t('entities.delete.title')} description={t('entities.delete.description')} size="sm">
+      {deleteEntity && (
+        <Dialog open onClose={() => setDeleteEntity(null)} title={t('entities.delete.title')} description={t('entities.delete.description')} size="sm">
           <div className="space-y-4">
             <p className="text-sm">{t('entities.delete.confirm')}</p>
             <div className="flex items-center justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setDeleteId(null)}>{tc('actions.cancel')}</Button>
-              <Button type="button" variant="destructive" onClick={async () => { try { await deleteMutation.mutateAsync(deleteId); } catch { /* toast handled by mutation.onError */ } setDeleteId(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('entities.delete.confirm_button')}</Button>
+              <Button type="button" variant="outline" onClick={() => setDeleteEntity(null)}>{tc('actions.cancel')}</Button>
+              <Button type="button" variant="destructive" onClick={async () => { try { await deleteMutation.mutateAsync(deleteEntity); } catch { /* toast handled by mutation.onError */ } setDeleteEntity(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('entities.delete.confirm_button')}</Button>
             </div>
           </div>
         </Dialog>

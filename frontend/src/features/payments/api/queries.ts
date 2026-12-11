@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
+import { ifMatchHeaders } from '@/lib/if-match';
 import type { components } from '@/types/api';
 
 type PensionerPayment = components['schemas']['PensionerPayment'];
@@ -44,26 +45,26 @@ export function useGeneratePayments() {
   });
 }
 
-export function useUpdatePaymentStatus(id: number | string) {
+export function useUpdatePaymentStatus(id: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('payments');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (input: { status: string; paid_at?: string }) => { const r = await http.patch<{ data: PensionerPayment }>(`/payments/${id}/status`, input); return r.data.data; },
+    mutationFn: async (input: { status: string; paid_at?: string }) => { const r = await http.patch<{ data: PensionerPayment }>(`/payments/${id}/status`, input, { headers: ifMatchHeaders(updatedAt) }); return r.data.data; },
     onSuccess: (data) => { qc.setQueryData(['payments', 'detail', id], data); qc.invalidateQueries({ queryKey: ['payments', 'list'] }); toast.success(t('status_change.success')); },
     onError: (err: unknown) => { toastApiError(err, { title: t('status_change.error'), silent422: true }); },
   });
 }
 
 /** POST /payments/{id}/collect — cobro de primera clase (Task 68/SGP-52) */
-export function useCollectPayment(id: number | string) {
+export function useCollectPayment(id: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('payments');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (input: { agency_id: number; paid_at?: string }) => { const r = await http.post<{ data: PensionerPayment }>(`/payments/${id}/collect`, input); return r.data.data; },
+    mutationFn: async (input: { agency_id: number; paid_at?: string }) => { const r = await http.post<{ data: PensionerPayment }>(`/payments/${id}/collect`, input, { headers: ifMatchHeaders(updatedAt) }); return r.data.data; },
     onSuccess: (data) => { qc.setQueryData(['payments', 'detail', id], data); qc.invalidateQueries({ queryKey: ['payments', 'list'] }); toast.success(t('collect.success')); },
     onError: (err: unknown) => { toastApiError(err, { title: t('collect.error'), silent422: true }); },
   });
