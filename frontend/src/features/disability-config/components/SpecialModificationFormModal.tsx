@@ -19,7 +19,7 @@ export function SpecialModificationFormModal({ modification, onClose }: Props) {
   const { t: tc } = useTranslation('common');
   const isEdit = !!modification;
   const createMutation = useCreateSpecialModification();
-  const updateMutation = useUpdateSpecialModification(modification?.id ?? 0);
+  const updateMutation = useUpdateSpecialModification(modification?.id ?? 0, modification?.updated_at);
 
   const [code, setCode] = useState(modification?.code ?? '');
   const [description, setDescription] = useState(modification?.description ?? '');

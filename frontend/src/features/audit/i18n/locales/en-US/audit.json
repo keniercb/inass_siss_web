@@ -12,6 +12,7 @@
     "to": "To",
     "advanced": "Advanced filters",
     "subject_type": "Subject type",
+    "subject_type_all": "All objects",
     "subject_id": "Subject id",
     "clear": "Clear filters"
   },

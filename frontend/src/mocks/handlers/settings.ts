@@ -21,6 +21,7 @@ const seedVersions: GeneralSettingVersion[] = [
     month_to_provitional: 1,
     month_to_expired: 1,
     age_of_majority: 18,
+    payment_instrument_validity_days: 30,
     active: false,
     effective_from: '2024-01-01',
     deactivated_at: '2026-01-01T00:00:00Z',
@@ -40,6 +41,7 @@ const seedVersions: GeneralSettingVersion[] = [
     month_to_provitional: 1,
     month_to_expired: 1,
     age_of_majority: 18,
+    payment_instrument_validity_days: 30,
     active: true,
     effective_from: '2026-01-01',
     deactivated_at: null,
@@ -134,6 +136,11 @@ export const settingsHandlers = [
       errors.month_to_expired = ['Los meses hasta cierre deben ser > 0.'];
     }
 
+    // Task 93/D-9304: vigencia del instrumento de pago en días (>= 1)
+    if (typeof body.payment_instrument_validity_days === 'number' && body.payment_instrument_validity_days < 1) {
+      errors.payment_instrument_validity_days = ['La vigencia del instrumento debe ser >= 1.'];
+    }
+
     if (Object.keys(errors).length > 0) {
       return HttpResponse.json({ message: 'Error de validación.', errors }, { status: 422 });
     }
@@ -164,6 +171,7 @@ export const settingsHandlers = [
       month_to_provitional: body.month_to_provitional as number,
       month_to_expired: body.month_to_expired as number,
       age_of_majority: body.age_of_majority as number,
+      payment_instrument_validity_days: body.payment_instrument_validity_days as number,
       active: true,
       effective_from: now,
       deactivated_at: null,

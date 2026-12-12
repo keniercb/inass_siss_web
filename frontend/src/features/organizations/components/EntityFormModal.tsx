@@ -70,7 +70,7 @@ export function EntityFormModal({ entity, onClose }: EntityFormModalProps) {
 
   const onSubmit = form.handleSubmit(async (input) => {
     try {
-      if (isEdit && entity) { await updateMutation.mutateAsync({ id: entity.id!, input }); }
+      if (isEdit && entity) { await updateMutation.mutateAsync({ id: entity.id!, input, entity }); }
       else { await createMutation.mutateAsync(input); }
       onClose();
     } catch (err) {

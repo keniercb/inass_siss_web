@@ -1419,6 +1419,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit-logs/subject-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar los objetos auditados de la bitácora
+         * @description Task 93 (D-9303): los DISTINCT subject_type de la bitácora con su volumen de entradas, ascendente por FQCN — el vocabulario que el frontend usa para poblar el selector de filtro subject_type del listado. La etiqueta legible se resuelve por un mapa controlado (los sujetos no mapeados responden el basename de su clase). Requiere el permiso audit.view (rol Auditor o Administrador, sección 2.2).
+         */
+        get: operations["auditLogsSubjectTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -4870,7 +4890,7 @@ export interface components {
         };
         /**
          * Versión de configuración general
-         * @description Los ONCE campos de una versión de la configuración general (RF-CAT-005, Task 55/S9.1 + Task 70/SGP-54 + Task 80): los siete de doctrina 2026, los tres del calendario de la ventana de cobro — payment_day (1–30), month_to_provitional y month_to_expired (ambos > 0, directriz «monthToProvitional y monthToExpired > 0 ambos») — y la edad de mayoría de edad age_of_majority (1–120) que decide la exigencia de tutor del familiar con derecho. Las versiones son append-only: publicar una nueva desactiva la anterior en la misma transacción. La vigencia es un hecho almacenado — effective_from (sello del Clock) y deactivated_at (baja de la versión) — y solo UNA versión está activa a la vez (garantizado en base de datos). Los montos se sirven como Double y se almacenan DECIMAL(12,2) exacto (RN-005).
+         * @description Los DOCE campos de una versión de la configuración general (RF-CAT-005, Task 55/S9.1 + Task 70/SGP-54 + Task 80 + Task 93): los siete de doctrina 2026, los tres del calendario de la ventana de cobro - payment_day (1-30), month_to_provitional y month_to_expired (ambos > 0, directriz «monthToProvitional y monthToExpired > 0 ambos») - la edad de mayoría de edad age_of_majority (1-120) que decide la exigencia de tutor del familiar con derecho y la vigencia del instrumento de pago payment_instrument_validity_days (días, >= 1) que fija set_expired_at del pago provisional al crear el instrumento (D-9304). Las versiones son append-only: publicar una nueva desactiva la anterior en la misma transacción. La vigencia es un hecho almacenado - effective_from (sello del Clock) y deactivated_at (baja de la versión) - y solo UNA versión está activa a la vez (garantizado en base de datos). Los montos se sirven como Double y se almacenan DECIMAL(12,2) exacto (RN-005).
          */
         GeneralSettingVersion: {
             /**
@@ -4936,10 +4956,15 @@ export interface components {
              */
             month_to_expired: number;
             /**
-             * @description Task 80 (nuevo requerimiento 2026-11-20): edad de mayoría de edad — el familiar con derecho menor de edad (age < age_of_majority) exige tutor en su captura; entero entre 1 y 120
+             * @description Task 80 (nuevo requerimiento 2026-11-20): edad de mayoría de edad - el familiar con derecho menor de edad (age < age_of_majority) exige tutor en su captura; entero entre 1 y 120
              * @example 18
              */
             age_of_majority: number;
+            /**
+             * @description Task 93 (D-9304): vigencia del instrumento de pago en días - el pago provisional nace con set_expired_at = fecha actual + vigencia; entero >= 1
+             * @example 30
+             */
+            payment_instrument_validity_days: number;
             /**
              * @description Única versión activa (regla de configuración general)
              * @example true
@@ -10609,6 +10634,46 @@ export interface operations {
                 };
                 content: {
                     "text/csv": unknown;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    auditLogsSubjectTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Objetos auditados con su etiqueta y volumen (envoltura RF-API-002) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /**
+                             * @description FQCN del sujeto auditado, exactamente lo que viaja en el filtro subject_type del listado
+                             * @example App\Modules\PensionCases\Infrastructure\Persistence\Models\PensionCase
+                             */
+                            value: string;
+                            /**
+                             * @description Nombre legible del objeto
+                             * @example Expediente de pensión
+                             */
+                            label: string;
+                            /**
+                             * @description Entradas que el tipo acumula en la bitácora
+                             * @example 128
+                             */
+                            total: number;
+                        }[];
+                    };
                 };
             };
             401: components["responses"]["Unauthorized"];

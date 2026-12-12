@@ -31,16 +31,19 @@ export function AssociatePaymentModal({
   instrumentId,
   pensionerId,
   type,
+  updatedAt,
   onClose,
 }: {
   instrumentId: number | string;
   pensionerId?: number;
   type?: PaymentInstrument['type'];
+  /** `updated_at` del instrumento (validador If-Match). */
+  updatedAt?: string | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation('payment-instruments');
   const { t: tc } = useTranslation('common');
-  const mutation = useAssociateInstrumentPayment(instrumentId);
+  const mutation = useAssociateInstrumentPayment(instrumentId, updatedAt);
   const [paymentId, setPaymentId] = useState<number>(0);
 
   async function submit() {

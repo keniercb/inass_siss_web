@@ -12,11 +12,15 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: true,
+    // Hardening (informe F-10): el dev-server queda en localhost — no se
+    // expone a la LAN, donde los advisories de esbuild/vite dev aplican.
+    host: false,
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    // Hardening (informe F-11): sin sourcemaps públicos en producción
+    // (no exponer fuentes al inspector del cliente).
+    sourcemap: false,
     rollupOptions: {
       output: {
         manualChunks: {

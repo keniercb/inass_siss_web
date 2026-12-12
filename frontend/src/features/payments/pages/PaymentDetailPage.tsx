@@ -48,8 +48,8 @@ export function PaymentDetailPage() {
   const can = usePermiso();
   const navigate = useNavigate();
   const { data: payment, isLoading, isError } = usePayment(id);
-  const statusMutation = useUpdatePaymentStatus(id);
-  const collectMutation = useCollectPayment(id);
+  const statusMutation = useUpdatePaymentStatus(id, payment?.updated_at);
+  const collectMutation = useCollectPayment(id, payment?.updated_at);
 
   if (isLoading) return <div className="max-w-7xl mx-auto"><p className="text-muted-foreground">{tc('status.loading')}…</p></div>;
   if (isError || !payment) return <div className="max-w-7xl mx-auto text-center py-12"><h1 className="text-xl font-semibold mb-2">{t('detail.not_found')}</h1><button onClick={() => navigate('/pagos')} className="text-primary hover:underline">{t('detail.back_to_list')}</button></div>;

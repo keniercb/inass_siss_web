@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
+import { ifMatchHeaders, resolveDeleteTarget, type IfMatchEntity } from '@/lib/if-match';
 import type { components } from '@/types/api';
 import type { CreateCaseInput, UpdateCaseInput, SalaryRecordInput, ServiceRecordInput, WorkCycleInput, IncomeConceptRecordInput, EntitledRelativeInput, TransitionInput } from '../schemas/pension-case.schema';
 import type { CaseDetailEnvelope } from './queries';
@@ -40,8 +41,10 @@ export function useUpdateCase() {
   return useMutation({
     // El PUT responde el MISMO envelope que el GET: data + warnings hermano
     // (análisis de la serie salarial resultante).
-    mutationFn: async ({ id, input }: { id: number | string; input: UpdateCaseInput }) => {
-      const r = await http.put<CaseDetailEnvelope>(`/pension-cases/${id}`, input);
+    mutationFn: async ({ id, input, pensionCase }: { id: number | string; input: UpdateCaseInput; pensionCase?: PensionCase | null }) => {
+      const r = await http.put<CaseDetailEnvelope>(`/pension-cases/${id}`, input, {
+        headers: ifMatchHeaders(pensionCase),
+      });
       return r.data;
     },
     onSuccess: (envelope, { id }) => {
@@ -65,8 +68,9 @@ export function useDeleteCase() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => {
-      await http.delete(`/pension-cases/${id}`);
+    mutationFn: async (input: PensionCase | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as PensionCase & IfMatchEntity);
+      await http.delete(`/pension-cases/${id}`, { headers: ifMatchHeaders(source) });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pension-cases', 'list'] });
@@ -81,7 +85,7 @@ export function useDeleteCase() {
   });
 }
 
-export function useAddSalaryRecord(caseId: number | string) {
+export function useAddSalaryRecord(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
@@ -94,6 +98,7 @@ export function useAddSalaryRecord(caseId: number | string) {
       const r = await http.post<{ data: components['schemas']['SalaryRecord']; warnings?: { missing_salary_years?: number[] } }>(
         `/pension-cases/${caseId}/salary-records`,
         input,
+        { headers: ifMatchHeaders(updatedAt) },
       );
       return r.data;
     },
@@ -113,28 +118,28 @@ export function useAddSalaryRecord(caseId: number | string) {
   });
 }
 
-export function useRemoveSalaryRecord(caseId: number | string) {
+export function useRemoveSalaryRecord(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (recordId: number | string) => {
-      await http.delete(`/pension-cases/${caseId}/salary-records/${recordId}`);
+      await http.delete(`/pension-cases/${caseId}/salary-records/${recordId}`, { headers: ifMatchHeaders(updatedAt) });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('salary.remove_success')); },
     onError: (err: unknown) => { toastApiError(err, { title: t('salary.remove_error') }); },
   });
 }
 
-export function useAddServiceRecord(caseId: number | string) {
+export function useAddServiceRecord(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: ServiceRecordInput) => {
-      await http.post(`/pension-cases/${caseId}/service-records`, input);
+      await http.post(`/pension-cases/${caseId}/service-records`, input, { headers: ifMatchHeaders(updatedAt) });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('service.add_success')); },
     onError: (err: unknown) => {
@@ -145,28 +150,28 @@ export function useAddServiceRecord(caseId: number | string) {
   });
 }
 
-export function useRemoveServiceRecord(caseId: number | string) {
+export function useRemoveServiceRecord(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (recordId: number | string) => {
-      await http.delete(`/pension-cases/${caseId}/service-records/${recordId}`);
+      await http.delete(`/pension-cases/${caseId}/service-records/${recordId}`, { headers: ifMatchHeaders(updatedAt) });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('service.remove_success')); },
     onError: (err: unknown) => { toastApiError(err, { title: t('service.remove_error') }); },
   });
 }
 
-export function useAddWorkCycle(caseId: number | string) {
+export function useAddWorkCycle(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: WorkCycleInput) => {
-      await http.post(`/pension-cases/${caseId}/work-cycles`, input);
+      await http.post(`/pension-cases/${caseId}/work-cycles`, input, { headers: ifMatchHeaders(updatedAt) });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('cycle.add_success')); },
     onError: (err: unknown) => {
@@ -176,28 +181,28 @@ export function useAddWorkCycle(caseId: number | string) {
   });
 }
 
-export function useRemoveWorkCycle(caseId: number | string) {
+export function useRemoveWorkCycle(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (recordId: number | string) => {
-      await http.delete(`/pension-cases/${caseId}/work-cycles/${recordId}`);
+      await http.delete(`/pension-cases/${caseId}/work-cycles/${recordId}`, { headers: ifMatchHeaders(updatedAt) });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('cycle.remove_success')); },
     onError: (err: unknown) => { toastApiError(err, { title: t('cycle.remove_error') }); },
   });
 }
 
-export function useAddIncomeConceptRecord(caseId: number | string) {
+export function useAddIncomeConceptRecord(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: IncomeConceptRecordInput) => {
-      await http.post(`/pension-cases/${caseId}/income-concept-records`, input);
+      await http.post(`/pension-cases/${caseId}/income-concept-records`, input, { headers: ifMatchHeaders(updatedAt) });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('income_concept.add_success')); },
     onError: (err: unknown) => {
@@ -207,14 +212,14 @@ export function useAddIncomeConceptRecord(caseId: number | string) {
   });
 }
 
-export function useRemoveIncomeConceptRecord(caseId: number | string) {
+export function useRemoveIncomeConceptRecord(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (recordId: number | string) => {
-      await http.delete(`/pension-cases/${caseId}/income-concept-records/${recordId}`);
+      await http.delete(`/pension-cases/${caseId}/income-concept-records/${recordId}`, { headers: ifMatchHeaders(updatedAt) });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('income_concept.remove_success')); },
     onError: (err: unknown) => { toastApiError(err, { title: t('income_concept.remove_error') }); },
@@ -255,13 +260,15 @@ interface TransitionError409 {
   status?: string | null;
 }
 
-export function useCaseTransition(caseId: number | string) {
+export function useCaseTransition(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   return useMutation({
     mutationFn: async (input: TransitionInput) => {
-      const r = await http.post<TransitionResponse>(`/pension-cases/${caseId}/transitions`, input);
+      const r = await http.post<TransitionResponse>(`/pension-cases/${caseId}/transitions`, input, {
+        headers: ifMatchHeaders(updatedAt),
+      });
       return r.data;
     },
     onSuccess: (data) => {
@@ -322,14 +329,14 @@ export function useCaseTransition(caseId: number | string) {
 // === Entitled Relatives (familiares con derecho) ===
 
 /** POST /pension-cases/{id}/entitled-relatives — añadir familiar con derecho */
-export function useAddEntitledRelative(caseId: number | string) {
+export function useAddEntitledRelative(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: EntitledRelativeInput) => {
-      await http.post(`/pension-cases/${caseId}/entitled-relatives`, input);
+      await http.post(`/pension-cases/${caseId}/entitled-relatives`, input, { headers: ifMatchHeaders(updatedAt) });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('entitled_relative.add_success')); },
     onError: (err: unknown) => {
@@ -340,14 +347,14 @@ export function useAddEntitledRelative(caseId: number | string) {
 }
 
 /** DELETE /pension-cases/{id}/entitled-relatives/{record} — eliminar familiar con derecho */
-export function useRemoveEntitledRelative(caseId: number | string) {
+export function useRemoveEntitledRelative(caseId: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('pension-cases');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (recordId: number | string) => {
-      await http.delete(`/pension-cases/${caseId}/entitled-relatives/${recordId}`);
+      await http.delete(`/pension-cases/${caseId}/entitled-relatives/${recordId}`, { headers: ifMatchHeaders(updatedAt) });
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['pension-cases', 'detail', caseId] }); toast.success(t('entitled_relative.remove_success')); },
     onError: (err: unknown) => { toastApiError(err, { title: t('entitled_relative.remove_error') }); },

@@ -15,6 +15,7 @@ import { Pagination } from '@/components/crud/Pagination';
 import { Dialog } from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
 import { http } from '@/lib/http';
+import { ifMatchHeaders } from '@/lib/if-match';
 import { formatDate } from '@/lib/utils';
 import { CatalogSearchSelect } from '@/features/catalogs/components/CatalogSearchSelect';
 import { legalBasisSchema, type LegalBasisInput } from '../schemas/legal-basis.schema';
@@ -31,7 +32,7 @@ export function LegalBasisListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [formOpen, setFormOpen] = useState(false);
   const [editItem, setEditItem] = useState<LegalBasis | null>(null);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteItem, setDeleteItem] = useState<LegalBasis | null>(null);
 
   const page = parseInt(searchParams.get('page') ?? '1', 10);
   const per_page = parseInt(searchParams.get('per_page') ?? '15', 10);
@@ -116,7 +117,7 @@ export function LegalBasisListPage() {
                   <td className="px-4 py-3 text-muted-foreground">{formatDate(lb.effective_date)}</td>
                   <td className="px-4 py-3 text-muted-foreground text-xs">{lb.reference ?? '—'}</td>
                   <td className="px-4 py-3">{isVigent ? <span className="badge badge-approved"><CheckCircle className="w-3 h-3" />{t('list.status.vigent')}</span> : <span className="badge badge-rejected">{t('list.status.derogated')}</span>}</td>
-                  {canManage && <td className="px-4 py-3 text-right"><div className="inline-flex items-center gap-1"><button onClick={() => { setEditItem(lb); setFormOpen(true); }} className="p-1.5 rounded hover:bg-muted"><Edit className="w-4 h-4" /></button><button onClick={() => setDeleteId(lb.id!)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-4 h-4" /></button></div></td>}
+                  {canManage && <td className="px-4 py-3 text-right"><div className="inline-flex items-center gap-1"><button onClick={() => { setEditItem(lb); setFormOpen(true); }} className="p-1.5 rounded hover:bg-muted"><Edit className="w-4 h-4" /></button><button onClick={() => setDeleteItem(lb)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-4 h-4" /></button></div></td>}
                 </tr>
               );
             })}
@@ -125,9 +126,9 @@ export function LegalBasisListPage() {
         {meta && meta.total > 0 && <Pagination currentPage={meta.current_page} lastPage={meta.last_page} perPage={meta.per_page} total={meta.total} onChange={(p, pp) => updateParams({ page: p, ...(pp ? { per_page: pp } : {}) })} />}
       </div>
       {formOpen && <LegalBasisFormModal item={editItem} onClose={() => { setFormOpen(false); setEditItem(null); }} />}
-      {deleteId !== null && (
-        <Dialog open onClose={() => setDeleteId(null)} title={t('delete.title')} size="sm">
-          <div className="space-y-4"><p className="text-sm">{t('delete.confirm')}</p><div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDeleteId(null)}>{tc('actions.cancel')}</Button><Button type="button" variant="destructive" onClick={async () => { await http.delete(`/legal-bases/${deleteId}`); setDeleteId(null); }} >{t('delete.confirm_button')}</Button></div></div>
+      {deleteItem && (
+        <Dialog open onClose={() => setDeleteItem(null)} title={t('delete.title')} size="sm">
+          <div className="space-y-4"><p className="text-sm">{t('delete.confirm')}</p><div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDeleteItem(null)}>{tc('actions.cancel')}</Button><Button type="button" variant="destructive" onClick={async () => { await http.delete(`/legal-bases/${deleteItem.id}`, { headers: ifMatchHeaders(deleteItem) }); setDeleteItem(null); }} >{t('delete.confirm_button')}</Button></div></div>
         </Dialog>
       )}
     </div>
@@ -144,7 +145,7 @@ function LegalBasisFormModal({ item, onClose }: { item: LegalBasis | null; onClo
   const form = useForm<LegalBasisInput>({ resolver: zodResolver(legalBasisSchema), defaultValues: item ? { legal_basis_type_id: item.legal_basis_type_id, number: item.number, issue_date: item.issue_date, effective_date: item.effective_date, derogation_date: item.derogation_date ?? '', issuing_organization_id: item.issuing_organization_id, reference: item.reference ?? '' } : { legal_basis_type_id: 0, number: '', issue_date: '', effective_date: '', derogation_date: '', issuing_organization_id: 0, reference: '' } });
 
   const mutation = useMutation({
-    mutationFn: async (input: LegalBasisInput) => { if (isEdit && item) { const r = await http.patch<ApiResponse<LegalBasis>>(`/legal-bases/${item.id}`, input); return r.data.data; } else { const r = await http.post<ApiResponse<LegalBasis>>('/legal-bases', input); return r.data.data; } },
+    mutationFn: async (input: LegalBasisInput) => { if (isEdit && item) { const r = await http.patch<ApiResponse<LegalBasis>>(`/legal-bases/${item.id}`, input, { headers: ifMatchHeaders(item) }); return r.data.data; } else { const r = await http.post<ApiResponse<LegalBasis>>('/legal-bases', input); return r.data.data; } },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['legal-bases', 'list'] }); toast.success(t(isEdit ? 'update.success' : 'create.success')); onClose(); },
     onError: (err: unknown) => {
       // 422: mapear a campos del form + toast resumen

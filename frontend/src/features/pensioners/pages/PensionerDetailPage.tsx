@@ -49,8 +49,8 @@ export function PensionerDetailPage() {
   const { t: tr } = useTranslation('reports');
 
   const { data: pensioner, isLoading, isError } = usePensioner(id);
-  const statusMutation = useUpdatePensionerStatus(id);
-  const bankMutation = useUpdateBankControl(id);
+  const statusMutation = useUpdatePensionerStatus(id, pensioner?.updated_at);
+  const bankMutation = useUpdateBankControl(id, pensioner?.updated_at);
 
   // Cargar agencias para el select de bank control
   const { data: agenciesData } = useQuery({

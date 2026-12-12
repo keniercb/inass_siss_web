@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
 import { usePermiso } from '@/hooks/use-permiso';
 import { uuidv4 } from '@/lib/utils';
+import { ifMatchHeaders, resolveDeleteTarget, type IfMatchEntity } from '@/lib/if-match';
 import type { CrudConfig, ListResponse } from '@/types/crud';
 import type { PaginationMeta } from '@/types/domain';
 
@@ -137,32 +138,38 @@ export function useCrudResource<TResource, TCreateInput, TUpdateInput>(
   /** Mutación de actualización con optimistic locking opcional */
   const useUpdate = () =>
     useMutation({
-      mutationFn: async ({ id, input }: { id: number | string; input: TUpdateInput }) => {
-        const current = queryClient.getQueryData<TResource>([
-          config.resource,
-          'detail',
-          id,
-          config.context,
-        ]);
+      mutationFn: async ({
+        id,
+        input,
+        resource,
+      }: {
+        id: number | string;
+        input: TUpdateInput;
+        /** Recurso editado (sirve su `updated_at` para If-Match). */
+        resource?: TResource | null;
+      }) => {
+        const current =
+          resource ??
+          queryClient.getQueryData<TResource>([
+            config.resource,
+            'detail',
+            id,
+            config.context,
+          ]);
         const finalInput =
           config.hooks?.beforeUpdate && current
             ? await config.hooks.beforeUpdate(input, current)
             : input;
-        const headers: Record<string, string> = {};
-        if (config.optimisticLocking && current) {
-          const updatedAt = (current as { updated_at?: string }).updated_at;
-          if (updatedAt) {
-            headers['If-Match'] = updatedAt;
-          }
-        }
+        // Task 88: toda escritura sobre un recurso existente exige If-Match.
+        const headers = ifMatchHeaders(current as IfMatchEntity | null | undefined);
         const response = await http.patch<{ data: TResource }>(
           resolveEndpoint(config.endpoints.update(id)),
           finalInput,
           { headers },
         );
-        const resource = response.data.data;
-        config.hooks?.afterUpdate?.(resource);
-        return resource;
+        const updated = response.data.data;
+        config.hooks?.afterUpdate?.(updated);
+        return updated;
       },
       onSuccess: (resource, { id }) => {
         if (config.invalidateOn?.update) {
@@ -189,17 +196,26 @@ export function useCrudResource<TResource, TCreateInput, TUpdateInput>(
   /** Mutación de desactivación lógica (soft delete) */
   const useDelete = () =>
     useMutation({
-      mutationFn: async (resource: TResource) => {
-        const id = (resource as { id: number | string }).id;
-        const shouldProceed = config.hooks?.beforeDelete
+      mutationFn: async (
+        input: TResource | IfMatchEntity | number | string,
+      ) => {
+        const { id, source } = resolveDeleteTarget(
+          input as TResource & IfMatchEntity,
+        );
+        const resource = source as TResource | undefined;
+        const shouldProceed = config.hooks?.beforeDelete && resource
           ? await config.hooks.beforeDelete(resource)
           : true;
         if (!shouldProceed) return;
-        await http.delete(resolveEndpoint(config.endpoints.delete(id)));
+        // Task 88: DELETE exige If-Match; se toma `updated_at` del recurso
+        // recibido y se cae a `*` cuando el call site solo pasa el id.
+        await http.delete(resolveEndpoint(config.endpoints.delete(id)), {
+          headers: ifMatchHeaders(source),
+        });
         config.hooks?.afterDelete?.(id);
       },
-      onSuccess: (_void, resource) => {
-        const id = (resource as { id: number | string }).id;
+      onSuccess: (_void, input) => {
+        const { id } = resolveDeleteTarget(input as TResource & IfMatchEntity);
         if (config.invalidateOn?.delete) {
           config.invalidateOn.delete(queryClient, id);
         } else {

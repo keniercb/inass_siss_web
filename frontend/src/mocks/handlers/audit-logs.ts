@@ -25,6 +25,17 @@ const SUBJECT_TYPE_PENSIONER =
 const SUBJECT_TYPE_RACE =
   'App\\Modules\\Catalogs\\Infrastructure\\Persistence\\Models\\Race';
 
+/**
+ * Etiquetas legibles del vocabulario de sujetos (Task 93/D-9303): el backend
+ * resuelve la label por un mapa controlado y responde el basename de la clase
+ * para los tipos no mapeados — el endpoint nunca se rompe con un tipo nuevo.
+ */
+const SUBJECT_LABELS: Record<string, string> = {
+  [AUDIT_SUBJECT_TYPE_PERSON]: 'Persona',
+  [SUBJECT_TYPE_PENSIONER]: 'Pensionado',
+  [SUBJECT_TYPE_RACE]: 'Raza',
+};
+
 // Bitácora append-only (RF-AUD-001): cada entrada replica el AuditLogEntry del
 // contrato — autor (causer_id), sujeto (subject_type/subject_id), diff
 // old/changes y request_id de correlación. Las entradas de Person usan el MISMO
@@ -182,6 +193,27 @@ const auditEntries: AuditLogSeed[] = [
 ];
 
 export const auditLogsHandlers = [
+  // GET /audit-logs/subject-types (Task 93/D-9303): vocabulario del filtro
+  // subject_type — DISTINCT de la bitácora sembrada con su volumen, ascendente
+  // por FQCN, bajo el mismo permiso audit.view del listado (el mock no lo
+  // replica; lo cubre el backend contra el actor real).
+  http.get(`${API_BASE}/audit-logs/subject-types`, () => {
+    const counts = new Map<string, number>();
+    for (const entry of auditEntries) {
+      const fqcn = entry.subject_type ?? '';
+      if (!fqcn) continue;
+      counts.set(fqcn, (counts.get(fqcn) ?? 0) + 1);
+    }
+    const data = Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([value, total]) => ({
+        value,
+        label: SUBJECT_LABELS[value] ?? value.split('\\').pop() ?? value,
+        total,
+      }));
+    return HttpResponse.json({ data });
+  }),
+
   // GET /audit-logs — bitácora paginada y filtrable (RF-AUD-003). El permiso
   // audit.view lo cubre el backend contra el actor real; el mock no lo replica.
   http.get(`${API_BASE}/audit-logs`, ({ request }) => {

@@ -19,7 +19,7 @@ export function BeneficiaryRuleFormModal({ rule, onClose }: Props) {
   const { t: tc } = useTranslation('common');
   const isEdit = !!rule;
   const createMutation = useCreateBeneficiaryRule();
-  const updateMutation = useUpdateBeneficiaryRule(rule?.id ?? 0);
+  const updateMutation = useUpdateBeneficiaryRule(rule?.id ?? 0, rule?.updated_at);
 
   const [minQuantity, setMinQuantity] = useState(String(rule?.min_quantity ?? '1'));
   const [maxQuantity, setMaxQuantity] = useState(rule?.max_quantity != null ? String(rule.max_quantity) : '');

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
+import { ifMatchHeaders, resolveDeleteTarget, type IfMatchEntity } from '@/lib/if-match';
 import type { components } from '@/types/api';
 import type { CreateUserInput, UpdateUserInput, ResetPasswordInput } from '../schemas/user.schema';
 
@@ -36,8 +37,10 @@ export function useUpdateUser() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async ({ id, input }: { id: number | string; input: UpdateUserInput }) => {
-      const r = await http.patch<ApiResponse<User>>(`/users/${id}`, input);
+    mutationFn: async ({ id, input, user }: { id: number | string; input: UpdateUserInput; user?: User | null }) => {
+      const r = await http.patch<ApiResponse<User>>(`/users/${id}`, input, {
+        headers: ifMatchHeaders(user),
+      });
       return r.data.data;
     },
     onSuccess: (resource, { id }) => {
@@ -60,7 +63,10 @@ export function useDeleteUser() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => { await http.delete(`/users/${id}`); },
+    mutationFn: async (input: User | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as User & IfMatchEntity);
+      await http.delete(`/users/${id}`, { headers: ifMatchHeaders(source) });
+    },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['users', 'list'] }); toast.success(t('delete.success')); },
     onError: (err: unknown) => {
       toastApiError(err, { title: t('delete.error') });
@@ -74,7 +80,10 @@ export function useRestoreUser() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => { await http.post(`/users/${id}/restore`); },
+    mutationFn: async (input: User | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as User & IfMatchEntity);
+      await http.post(`/users/${id}/restore`, undefined, { headers: ifMatchHeaders(source) });
+    },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['users', 'list'] }); toast.success(t('restore.success')); },
     onError: (err: unknown) => {
       toastApiError(err, { title: t('restore.error') });
@@ -88,7 +97,10 @@ export function useUnlockUser() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => { await http.post(`/users/${id}/unlock`); },
+    mutationFn: async (input: User | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as User & IfMatchEntity);
+      await http.post(`/users/${id}/unlock`, undefined, { headers: ifMatchHeaders(source) });
+    },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['users', 'list'] }); toast.success(t('unlock.success')); },
     onError: (err: unknown) => {
       toastApiError(err, { title: t('unlock.error') });
@@ -101,8 +113,8 @@ export function useResetPassword() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async ({ id, input }: { id: number | string; input: ResetPasswordInput }) => {
-      await http.patch(`/users/${id}/password`, input);
+    mutationFn: async ({ id, input, user }: { id: number | string; input: ResetPasswordInput; user?: User | null }) => {
+      await http.patch(`/users/${id}/password`, input, { headers: ifMatchHeaders(user) });
     },
     onSuccess: () => { toast.success(t('reset_password.success')); },
     onError: (err: unknown) => {

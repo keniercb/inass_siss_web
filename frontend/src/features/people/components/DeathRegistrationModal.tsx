@@ -40,7 +40,7 @@ export function DeathRegistrationModal({ person, onClose }: DeathRegistrationMod
 
   const onSubmit = form.handleSubmit(async (input) => {
     try {
-      await registerDeathMutation.mutateAsync({ id: person.id!, input });
+      await registerDeathMutation.mutateAsync({ id: person.id!, input, person });
       onClose();
     } catch (err) {
       handleFormError(err, form, toast, t('death.error'));

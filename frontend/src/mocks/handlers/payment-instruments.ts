@@ -173,7 +173,13 @@ export const paymentInstrumentHandlers = [
       amount: '0.00',
       type: body.type as InstrumentType,
       status: 'created',
-      set_expired_at: body.type === 'provisional_payment' ? '2026-12-20' : null,
+      // Task 93/D-9304 (mock): vigencia fija de 30 días para el provisional —
+      // el backend compone el vencimiento desde payment_instrument_validity_days
+      // de la configuración activa (sin configuración → 422 tipado, D-102).
+      set_expired_at:
+        body.type === 'provisional_payment'
+          ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+          : null,
       paid_at: null,
       associated_payments: [],
       created_at: new Date().toISOString(),

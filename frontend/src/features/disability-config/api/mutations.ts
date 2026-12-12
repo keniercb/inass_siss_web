@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
+import { ifMatchHeaders, resolveDeleteTarget, type IfMatchEntity } from '@/lib/if-match';
 import type { components } from '@/types/api';
 import type {
   CreateDisabilityRuleInput, UpdateDisabilityRuleInput,
@@ -40,14 +41,16 @@ export function useCreateDisabilityRule() {
 }
 
 /** PATCH /disability-rules/{id} — actualizar porcientos y/o brackets */
-export function useUpdateDisabilityRule(id: number | string) {
+export function useUpdateDisabilityRule(id: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('disability-config');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: UpdateDisabilityRuleInput) => {
-      const r = await http.patch<ApiResponse<DisabilityRule>>(`/disability-rules/${id}`, input);
+      const r = await http.patch<ApiResponse<DisabilityRule>>(`/disability-rules/${id}`, input, {
+        headers: ifMatchHeaders(updatedAt),
+      });
       return r.data.data;
     },
     onSuccess: (data) => {
@@ -68,8 +71,9 @@ export function useDeleteDisabilityRule() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => {
-      await http.delete(`/disability-rules/${id}`);
+    mutationFn: async (input: DisabilityRule | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as DisabilityRule & IfMatchEntity);
+      await http.delete(`/disability-rules/${id}`, { headers: ifMatchHeaders(source) });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['disability-rules'] });
@@ -103,13 +107,15 @@ export function useCreateBracket() {
 }
 
 /** PATCH /disability-increment-brackets/{id} — actualizar rango o porciento del tramo */
-export function useUpdateBracket(id: number | string) {
+export function useUpdateBracket(id: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('disability-config');
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: UpdateBracketInput) => {
-      const r = await http.patch<ApiResponse<DisabilityIncrementBracket>>(`/disability-increment-brackets/${id}`, input);
+      const r = await http.patch<ApiResponse<DisabilityIncrementBracket>>(`/disability-increment-brackets/${id}`, input, {
+        headers: ifMatchHeaders(updatedAt),
+      });
       return r.data.data;
     },
     onSuccess: () => {
@@ -127,8 +133,9 @@ export function useDeleteBracket() {
   const { t } = useTranslation('disability-config');
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => {
-      await http.delete(`/disability-increment-brackets/${id}`);
+    mutationFn: async (input: DisabilityIncrementBracket | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as DisabilityIncrementBracket & IfMatchEntity);
+      await http.delete(`/disability-increment-brackets/${id}`, { headers: ifMatchHeaders(source) });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['disability-rules'] });
@@ -161,14 +168,16 @@ export function useCreateSpecialModification() {
 }
 
 /** PATCH /special-disability-modifications/{id} */
-export function useUpdateSpecialModification(id: number | string) {
+export function useUpdateSpecialModification(id: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('disability-config');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: UpdateSpecialModificationInput) => {
-      const r = await http.patch<ApiResponse<SpecialDisabilityModification>>(`/special-disability-modifications/${id}`, input);
+      const r = await http.patch<ApiResponse<SpecialDisabilityModification>>(`/special-disability-modifications/${id}`, input, {
+        headers: ifMatchHeaders(updatedAt),
+      });
       return r.data.data;
     },
     onSuccess: () => {
@@ -188,8 +197,9 @@ export function useDeleteSpecialModification() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => {
-      await http.delete(`/special-disability-modifications/${id}`);
+    mutationFn: async (input: SpecialDisabilityModification | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as SpecialDisabilityModification & IfMatchEntity);
+      await http.delete(`/special-disability-modifications/${id}`, { headers: ifMatchHeaders(source) });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['special-disability-modifications'] });
@@ -223,14 +233,16 @@ export function useCreateBeneficiaryRule() {
 }
 
 /** PATCH /beneficiary-rules/{id} */
-export function useUpdateBeneficiaryRule(id: number | string) {
+export function useUpdateBeneficiaryRule(id: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('disability-config');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: UpdateBeneficiaryRuleInput) => {
-      const r = await http.patch<ApiResponse<BeneficiaryRule>>(`/beneficiary-rules/${id}`, input);
+      const r = await http.patch<ApiResponse<BeneficiaryRule>>(`/beneficiary-rules/${id}`, input, {
+        headers: ifMatchHeaders(updatedAt),
+      });
       return r.data.data;
     },
     onSuccess: () => {
@@ -250,8 +262,9 @@ export function useDeleteBeneficiaryRule() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => {
-      await http.delete(`/beneficiary-rules/${id}`);
+    mutationFn: async (input: BeneficiaryRule | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as BeneficiaryRule & IfMatchEntity);
+      await http.delete(`/beneficiary-rules/${id}`, { headers: ifMatchHeaders(source) });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['beneficiary-rules'] });

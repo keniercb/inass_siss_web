@@ -145,11 +145,12 @@ export function PaymentInstrumentDetailPage() {
           instrumentId={id}
           pensionerId={instrument.pensioner_id}
           type={instrument.type}
+          updatedAt={instrument.updated_at}
           onClose={() => setAssociateOpen(false)}
         />
       )}
       {transitionOpen && instrument && (
-        <PaymentInstrumentTransitionModal instrumentId={id} currentStatus={instrument.status} onClose={() => setTransitionOpen(false)} />
+        <PaymentInstrumentTransitionModal instrumentId={id} currentStatus={instrument.status} updatedAt={instrument.updated_at} onClose={() => setTransitionOpen(false)} />
       )}
     </div>
   );

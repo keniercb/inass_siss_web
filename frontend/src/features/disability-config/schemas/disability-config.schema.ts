@@ -36,7 +36,7 @@ export const createBracketSchema = z.object({
   annual_increment_percent: z.number().min(0).max(100).optional().nullable(),
 }).superRefine((data, ctx) => {
   if (data.max_years != null && data.max_years < data.min_years) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['max_years'], message: 'El año máximo debe ser mayor o igual al mínimo' });
+    ctx.addIssue({ code: 'custom', path: ['max_years'], message: 'El año máximo debe ser mayor o igual al mínimo' });
   }
 });
 export type CreateBracketInput = z.infer<typeof createBracketSchema>;
@@ -69,7 +69,7 @@ export const createBeneficiaryRuleSchema = z.object({
   percent_to_apply: z.string().min(1),
 }).superRefine((data, ctx) => {
   if (data.max_quantity != null && data.max_quantity < data.min_quantity) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['max_quantity'], message: 'La cantidad máxima debe ser mayor o igual a la mínima' });
+    ctx.addIssue({ code: 'custom', path: ['max_quantity'], message: 'La cantidad máxima debe ser mayor o igual a la mínima' });
   }
 });
 export type CreateBeneficiaryRuleInput = z.infer<typeof createBeneficiaryRuleSchema>;

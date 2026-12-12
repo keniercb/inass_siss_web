@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { http } from '@/lib/http';
+import { ifMatchHeaders } from '@/lib/if-match';
 import { useCreateDisabilityRule, useUpdateDisabilityRule, useCreateBracket, useDeleteBracket } from '../api/mutations';
 import { DISABILITY_ORIGINS, type DisabilityOrigin } from '../schemas/disability-config.schema';
 import type { components } from '@/types/api';
@@ -17,6 +18,8 @@ interface BracketRow {
   min_years: number;
   max_years: number | null;
   annual_increment_percent: number;
+  /** Validador If-Match del bracket (solo en filas ya persistidas). */
+  updated_at?: string | null;
 }
 
 interface Props {
@@ -29,7 +32,7 @@ export function DisabilityRuleFormModal({ rule, onClose }: Props) {
   const { t: tc } = useTranslation('common');
   const isEdit = !!rule;
   const createRuleMutation = useCreateDisabilityRule();
-  const updateRuleMutation = useUpdateDisabilityRule(rule?.id ?? 0);
+  const updateRuleMutation = useUpdateDisabilityRule(rule?.id ?? 0, rule?.updated_at);
   const createBracketMutation = useCreateBracket();
   const deleteBracketMutation = useDeleteBracket();
 
@@ -44,6 +47,7 @@ export function DisabilityRuleFormModal({ rule, onClose }: Props) {
       min_years: b.min_years,
       max_years: b.max_years,
       annual_increment_percent: b.annual_increment_percent,
+      updated_at: b.updated_at,
     }))
   );
 
@@ -52,7 +56,7 @@ export function DisabilityRuleFormModal({ rule, onClose }: Props) {
     const bracket = brackets[idx];
     // Si el bracket ya existe en el backend (tiene id), lo eliminamos via DELETE
     if (bracket?.id) {
-      try { await deleteBracketMutation.mutateAsync(bracket.id); } catch { /* toast handled */ }
+      try { await deleteBracketMutation.mutateAsync({ id: bracket.id, updated_at: bracket.updated_at }); } catch { /* toast handled */ }
     }
     setBrackets(brackets.filter((_, i) => i !== idx));
   };
@@ -80,7 +84,7 @@ export function DisabilityRuleFormModal({ rule, onClose }: Props) {
               min_years: b.min_years,
               max_years: b.max_years,
               annual_increment_percent: b.annual_increment_percent,
-            });
+            }, { headers: ifMatchHeaders(b.updated_at) });
           } else {
             await createBracketMutation.mutateAsync({
               disability_rule_id: rule.id!,

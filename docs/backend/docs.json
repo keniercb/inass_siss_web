@@ -2,11 +2,11 @@
     "openapi": "3.0.0",
     "info": {
         "title": "SGP API",
-        "description": "API del Sistema de Gestión de Pensionados (SGP) del Ministerio de Trabajo. Todos los endpoints viven bajo el prefijo /api/v1. Envelope de respuestas conforme RF-API-002: campo `data` en éxito, `message` para respuestas de un solo mensaje y 422 con errores por campo. Task 88 / Sprint 12 (1.46.0): toda escritura de recurso único exige la cabecera If-Match (409 tipado al desajuste, 428 sin cabecera); los POST con efecto reintegrable aceptan Idempotency-Key opcional; el ámbito territorial de la oficina del usuario oculta (404) las lecturas ajenas y tipa (403) las escrituras; toda respuesta lleva las cabeceras de seguridad y el límite por rol responde 429 con Retry-After. Task 89 (1.47.0): los instrumentos de pago (nuevo requerimiento 2026-11-27) — el vehículo que agrupa pagos del ledger para UNA disposición (pago provisional con ventana / cheque electrónico), la asociación solo en created con el pago→paid y la acumulación del amount, la matriz created→pending|cancelled y pending→paid|expired con la liberación de los pagos al cerrar (provitional|expired según el tipo, amount revertido) y el job de vencimiento diario que expira created Y pending. Task 90 (1.48.0): los guards de eliminación de referencias de expediente (corrección de usuario 2026-11-27) — la persona que figura en un expediente resuelto (aprobado o declarado fallecido) como promovente, presentador, familiar con derecho o tutor responde 422 al DELETE, y la entidad empleadora de cualquier expediente vivo (cualquier estado) también — el expediente jamás queda con su gente tachada. Task 92 (1.49.0): la corrección de la cuantía entera (corrección de usuario 2026-12-10) — la cuantía que el pensionado COBRA nace ENTERA (normalizada por exceso al entero en el nacimiento de la fila, CasePensionerSync en ambas ramas y en nacimiento y refresco de re-aprobación), mientras la vista previa, el congelado, computed_amount y las cuantías asignadas conservan los centavos EXACTOS del motor como evidencia (la doble verdad documentada, D-9208..D-9212).",
+        "description": "API del Sistema de Gestión de Pensionados (SGP) del Ministerio de Trabajo. Todos los endpoints viven bajo el prefijo /api/v1. Envelope de respuestas conforme RF-API-002: campo `data` en éxito, `message` para respuestas de un solo mensaje y 422 con errores por campo. Task 88 / Sprint 12 (1.46.0): toda escritura de recurso único exige la cabecera If-Match (409 tipado al desajuste, 428 sin cabecera); los POST con efecto reintegrable aceptan Idempotency-Key opcional; el ámbito territorial de la oficina del usuario oculta (404) las lecturas ajenas y tipa (403) las escrituras; toda respuesta lleva las cabeceras de seguridad y el límite por rol responde 429 con Retry-After. Task 89 (1.47.0): los instrumentos de pago (nuevo requerimiento 2026-11-27) — el vehículo que agrupa pagos del ledger para UNA disposición (pago provisional con ventana / cheque electrónico), la asociación solo en created con el pago→paid y la acumulación del amount, la matriz created→pending|cancelled y pending→paid|expired con la liberación de los pagos al cerrar (provitional|expired según el tipo, amount revertido) y el job de vencimiento diario que expira created Y pending. Task 90 (1.48.0): los guards de eliminación de referencias de expediente (corrección de usuario 2026-11-27) — la persona que figura en un expediente resuelto (aprobado o declarado fallecido) como promovente, presentador, familiar con derecho o tutor responde 422 al DELETE, y la entidad empleadora de cualquier expediente vivo (cualquier estado) también — el expediente jamás queda con su gente tachada. Task 92 (1.49.0): la corrección de la cuantía entera (corrección de usuario 2026-12-10) — la cuantía que el pensionado COBRA nace ENTERA (normalizada por exceso al entero en el nacimiento de la fila, CasePensionerSync en ambas ramas y en nacimiento y refresco de re-aprobación), mientras la vista previa, el congelado, computed_amount y las cuantías asignadas conservan los centavos EXACTOS del motor como evidencia (la doble verdad documentada, D-9208..D-9212). Task 93 (1.50.0): tres correcciones/extensión del usuario (2026-12-11) — la ventana salarial se ANCLA al año ANTERIOR al actual (D-9301: [Y−N, Y−1]; el salario del año en curso queda tolerado y fuera de la exigencia, D-9302), el endpoint GET /audit-logs/subject-types expone los objetos auditados de la bitácora como vocabulario del filtro subject_type (D-9303) y la configuración general gana la VIGENCIA DEL INSTRUMENTO DE PAGO en días (payment_instrument_validity_days, 12.º campo de la versión, D-9304): el pago provisional nace con set_expired_at = fecha actual + vigencia, mientras month_to_expired sigue rigiendo la ventana de cobro del ledger en meses.",
         "contact": {
             "name": "Equipo Backend SGP"
         },
-        "version": "1.49.0"
+        "version": "1.50.0"
     },
     "paths": {
         "/api/v1/agencies": {
@@ -9766,6 +9766,72 @@
                 ]
             }
         },
+        "/api/v1/audit-logs/subject-types": {
+            "get": {
+                "tags": [
+                    "Auditoría"
+                ],
+                "summary": "Listar los objetos auditados de la bitácora",
+                "description": "Task 93 (D-9303): los DISTINCT subject_type de la bitácora con su volumen de entradas, ascendente por FQCN — el vocabulario que el frontend usa para poblar el selector de filtro subject_type del listado. La etiqueta legible se resuelve por un mapa controlado (los sujetos no mapeados responden el basename de su clase). Requiere el permiso audit.view (rol Auditor o Administrador, sección 2.2).",
+                "operationId": "auditLogsSubjectTypes",
+                "responses": {
+                    "200": {
+                        "description": "Objetos auditados con su etiqueta y volumen (envoltura RF-API-002)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "required": [
+                                                    "value",
+                                                    "label",
+                                                    "total"
+                                                ],
+                                                "properties": {
+                                                    "value": {
+                                                        "description": "FQCN del sujeto auditado, exactamente lo que viaja en el filtro subject_type del listado",
+                                                        "type": "string",
+                                                        "example": "App\\Modules\\PensionCases\\Infrastructure\\Persistence\\Models\\PensionCase"
+                                                    },
+                                                    "label": {
+                                                        "description": "Nombre legible del objeto",
+                                                        "type": "string",
+                                                        "example": "Expediente de pensión"
+                                                    },
+                                                    "total": {
+                                                        "description": "Entradas que el tipo acumula en la bitácora",
+                                                        "type": "integer",
+                                                        "example": 128
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/auth/login": {
             "post": {
                 "tags": [
@@ -17505,7 +17571,7 @@
             },
             "GeneralSettingVersion": {
                 "title": "Versión de configuración general",
-                "description": "Los ONCE campos de una versión de la configuración general (RF-CAT-005, Task 55/S9.1 + Task 70/SGP-54 + Task 80): los siete de doctrina 2026, los tres del calendario de la ventana de cobro — payment_day (1–30), month_to_provitional y month_to_expired (ambos > 0, directriz «monthToProvitional y monthToExpired > 0 ambos») — y la edad de mayoría de edad age_of_majority (1–120) que decide la exigencia de tutor del familiar con derecho. Las versiones son append-only: publicar una nueva desactiva la anterior en la misma transacción. La vigencia es un hecho almacenado — effective_from (sello del Clock) y deactivated_at (baja de la versión) — y solo UNA versión está activa a la vez (garantizado en base de datos). Los montos se sirven como Double y se almacenan DECIMAL(12,2) exacto (RN-005).",
+                "description": "Los DOCE campos de una versión de la configuración general (RF-CAT-005, Task 55/S9.1 + Task 70/SGP-54 + Task 80 + Task 93): los siete de doctrina 2026, los tres del calendario de la ventana de cobro - payment_day (1-30), month_to_provitional y month_to_expired (ambos > 0, directriz «monthToProvitional y monthToExpired > 0 ambos») - la edad de mayoría de edad age_of_majority (1-120) que decide la exigencia de tutor del familiar con derecho y la vigencia del instrumento de pago payment_instrument_validity_days (días, >= 1) que fija set_expired_at del pago provisional al crear el instrumento (D-9304). Las versiones son append-only: publicar una nueva desactiva la anterior en la misma transacción. La vigencia es un hecho almacenado - effective_from (sello del Clock) y deactivated_at (baja de la versión) - y solo UNA versión está activa a la vez (garantizado en base de datos). Los montos se sirven como Double y se almacenan DECIMAL(12,2) exacto (RN-005).",
                 "required": [
                     "id",
                     "combatant_threshold_date",
@@ -17519,6 +17585,7 @@
                     "month_to_provitional",
                     "month_to_expired",
                     "age_of_majority",
+                    "payment_instrument_validity_days",
                     "active"
                 ],
                 "properties": {
@@ -17597,10 +17664,16 @@
                         "minimum": 1
                     },
                     "age_of_majority": {
-                        "description": "Task 80 (nuevo requerimiento 2026-11-20): edad de mayoría de edad — el familiar con derecho menor de edad (age < age_of_majority) exige tutor en su captura; entero entre 1 y 120",
+                        "description": "Task 80 (nuevo requerimiento 2026-11-20): edad de mayoría de edad - el familiar con derecho menor de edad (age < age_of_majority) exige tutor en su captura; entero entre 1 y 120",
                         "type": "integer",
                         "example": 18,
                         "maximum": 120,
+                        "minimum": 1
+                    },
+                    "payment_instrument_validity_days": {
+                        "description": "Task 93 (D-9304): vigencia del instrumento de pago en días - el pago provisional nace con set_expired_at = fecha actual + vigencia; entero >= 1",
+                        "type": "integer",
+                        "example": 30,
                         "minimum": 1
                     },
                     "active": {

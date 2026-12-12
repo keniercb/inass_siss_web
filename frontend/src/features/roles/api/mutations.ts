@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
+import { ifMatchHeaders, resolveDeleteTarget, type IfMatchEntity } from '@/lib/if-match';
 import type { components } from '@/types/api';
 import type { RoleInput } from '../schemas/role.schema';
 
@@ -36,8 +37,10 @@ export function useUpdateRole() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async ({ id, input }: { id: number | string; input: RoleInput }) => {
-      const r = await http.patch<ApiResponse<Role>>(`/roles/${id}`, input);
+    mutationFn: async ({ id, input, role }: { id: number | string; input: RoleInput; role?: Role | null }) => {
+      const r = await http.patch<ApiResponse<Role>>(`/roles/${id}`, input, {
+        headers: ifMatchHeaders(role),
+      });
       return r.data.data;
     },
     onSuccess: (resource, { id }) => {
@@ -60,7 +63,10 @@ export function useDeleteRole() {
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
-    mutationFn: async (id: number | string) => { await http.delete(`/roles/${id}`); },
+    mutationFn: async (input: Role | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as Role & IfMatchEntity);
+      await http.delete(`/roles/${id}`, { headers: ifMatchHeaders(source) });
+    },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['roles', 'list'] }); toast.success(t('delete.success')); },
     onError: (err: unknown) => {
       toastApiError(err, {

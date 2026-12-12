@@ -1,3 +1,11 @@
 allowBuilds:
   esbuild: true
   msw: true
+# Overrides de seguridad (informe de vulnerabilidades, F-01/F-02):
+# transitivos dev parcheados sin esperar majors de sus consumidores.
+# Scopes por mayor para no tocar minimatch@3 (usado por ESLint).
+overrides:
+  "cross-spawn@>=7": ">=7.1.1"
+  "minimatch@>=11": ">=11.0.10"
+minimumReleaseAgeExclude:
+  - i18next@27.2.12

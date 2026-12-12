@@ -168,7 +168,7 @@ export function PersonFormModal({ person, initialIdentityNumber, onCreated, onCl
         // No enviar identity_number en PATCH (es inmutable tras creación,
         // el backend rechaza con 422 si se incluye)
         const { identity_number: _ci, ...updateInput } = input;
-        await updateMutation.mutateAsync({ id: person.id!, input: updateInput as PersonInput });
+        await updateMutation.mutateAsync({ id: person.id!, input: updateInput as PersonInput, person });
       } else {
         const created = await createMutation.mutateAsync(input);
         if (onCreated && created) onCreated(created);
