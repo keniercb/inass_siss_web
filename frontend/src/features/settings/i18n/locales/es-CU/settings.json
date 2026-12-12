@@ -65,6 +65,8 @@
     "month_to_expired": "Meses hasta cierre (expirado)",
     "month_to_expired_help": "Meses que el pago puede permanecer en estado provisional desde que alcanzó la ventana de cobro. Al cumplir este plazo, el pago pasa al estado expirado (vencido).",
     "age_of_majority": "Edad de mayoría de edad",
-    "age_of_majority_help": "Edad legal para ser mayor de edad. Los familiares con derecho menores a esta edad requieren tutor."
+    "age_of_majority_help": "Edad legal para ser mayor de edad. Los familiares con derecho menores a esta edad requieren tutor.",
+    "payment_instrument_validity_days": "Vigencia del instrumento de pago (días)",
+    "payment_instrument_validity_days_help": "Días de vigencia del pago provisional: al crear el instrumento, su vencimiento nace con fecha actual + vigencia. La ventana de cobro (meses) se configura por separado."
   }
 }

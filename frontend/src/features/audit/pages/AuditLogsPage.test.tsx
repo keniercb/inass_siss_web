@@ -206,4 +206,53 @@ describe('AuditLogsPage — listado, filtros y exportación', () => {
       ).toBeInTheDocument();
     }, { timeout: 3000 });
   });
+
+  it('el filtro de tipo de sujeto se alimenta del vocabulario del backend (subject-types)', async () => {
+    // Task 93/D-9303: GET /audit-logs/subject-types expone los objetos
+    // auditados {value: FQCN, label, total}; el frontend ya no escribe el
+    // FQCN a mano.
+    const PENSION_CASE_FQCN =
+      'App\\Modules\\PensionCases\\Infrastructure\\Persistence\\Models\\PensionCase';
+    server.use(
+      http.get('http://localhost:8000/api/v1/audit-logs/subject-types', () =>
+        HttpResponse.json({
+          data: [
+            { value: PENSION_CASE_FQCN, label: 'Expediente de pensión', total: 7 },
+            { value: AUDIT_SUBJECT_TYPE_PERSON, label: 'Persona', total: 3 },
+          ],
+        }),
+      ),
+    );
+    const listCalls: URLSearchParams[] = [];
+    server.use(
+      http.get('http://localhost:8000/api/v1/audit-logs', ({ request }) => {
+        listCalls.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ data: [], meta: { current_page: 1, per_page: 15, total: 0, last_page: 1 } });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<TestWrapper />);
+
+    // Abrir filtros avanzados y el selector de sujeto
+    await user.click(screen.getByRole('button', { name: /Filtros avanzados/ }));
+    const subjectInput = screen.getByPlaceholderText('Tipo de sujeto');
+    await user.click(subjectInput);
+    // Limpiar el display («Todos los objetos») para ver el vocabulario
+    await user.clear(subjectInput);
+
+    const option = await screen.findByRole(
+      'option',
+      { name: /Expediente de pensión/ },
+      { timeout: 3000 },
+    );
+    await user.click(option);
+
+    await waitFor(() => {
+      expect(listCalls.length).toBeGreaterThan(0);
+    }, { timeout: 3000 });
+
+    const last = listCalls[listCalls.length - 1]!;
+    expect(last.get('subject_type')).toBe(PENSION_CASE_FQCN);
+  });
 });
