@@ -21,6 +21,10 @@ export const createSettingSchema = z.object({
   month_to_provitional: z.coerce.number().int().min(1, 'Debe ser > 0'),
   month_to_expired: z.coerce.number().int().min(1, 'Debe ser > 0'),
   age_of_majority: z.coerce.number().int().min(1, 'Debe ser > 0').max(120, 'Debe ser ≤ 120'),
+  // Task 93/D-9304: vigencia del instrumento de pago en días — el pago
+  // provisional nace con set_expired_at = fecha actual + vigencia. Entero >= 1
+  // (la spec no define máximo); la ventana de cobro (meses) va aparte.
+  payment_instrument_validity_days: z.coerce.number().int().min(1, 'Debe ser >= 1'),
 });
 
 // Refinamiento: maximum_pension >= minimum_pension

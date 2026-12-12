@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
+import { ifMatchHeaders } from '@/lib/if-match';
 import type {
   CreateInstrumentInput,
   AssociatePaymentInput,
@@ -43,14 +44,16 @@ export function useCreatePaymentInstrument() {
 // inactivo, par ya vinculado).
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function useAssociateInstrumentPayment(id: number | string) {
+export function useAssociateInstrumentPayment(id: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('payment-instruments');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: AssociatePaymentInput) => {
-      const r = await http.post<{ data: PaymentInstrument }>(`/payment-instruments/${id}/payments`, input);
+      const r = await http.post<{ data: PaymentInstrument }>(`/payment-instruments/${id}/payments`, input, {
+        headers: ifMatchHeaders(updatedAt),
+      });
       return r.data.data;
     },
     onSuccess: (data) => {
@@ -81,14 +84,16 @@ export function useAssociateInstrumentPayment(id: number | string) {
 // 422 fuera de matriz (terminal o mismo estado); 409 y 428 también posibles.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function useUpdateInstrumentStatus(id: number | string) {
+export function useUpdateInstrumentStatus(id: number | string, updatedAt?: string | null) {
   const qc = useQueryClient();
   const { t } = useTranslation('payment-instruments');
   const toast = useToast();
   const { toastApiError } = useApiError();
   return useMutation({
     mutationFn: async (input: InstrumentTransitionInput) => {
-      const r = await http.post<{ data: PaymentInstrument }>(`/payment-instruments/${id}/status`, input);
+      const r = await http.post<{ data: PaymentInstrument }>(`/payment-instruments/${id}/status`, input, {
+        headers: ifMatchHeaders(updatedAt),
+      });
       return r.data.data;
     },
     onSuccess: (data) => {

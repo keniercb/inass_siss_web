@@ -36,7 +36,7 @@ export const deathRegistrationSchema = z
     const deathDate = new Date(data.death_date);
     if (deathDate > new Date()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['death_date'],
         message: 'La fecha de fallecimiento no puede ser futura',
       });

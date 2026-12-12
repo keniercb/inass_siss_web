@@ -47,7 +47,7 @@ export function PensionCasesListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [formOpen, setFormOpen] = useState(false);
   const [editCase, setEditCase] = useState<PensionCase | null>(null);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteCase, setDeleteCase] = useState<PensionCase | null>(null);
 
   // Cargar catálogos para resolver nombres de tipo y régimen de pensión
   const { data: pensionTypesData } = useCatalogLookup('pension-types');
@@ -205,7 +205,7 @@ export function PensionCasesListPage() {
                   <td className="px-4 py-3 text-muted-foreground">{c.requested_at ? formatDate(c.requested_at) : '—'}</td>
                   <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}><button onClick={() => navigate(`/expedientes/${c.id}`)} className="p-1.5 rounded hover:bg-muted" title={tc('actions.view')}><Eye className="w-4 h-4" /></button>
                       {canEdit && c.status === 'submitted' && <button onClick={() => { setEditCase(c); setFormOpen(true); }} className="p-1.5 rounded hover:bg-muted" title={tc('actions.edit')}><Pencil className="w-4 h-4" /></button>}
-                      {canEdit && c.status === 'submitted' && <button onClick={() => setDeleteId(c.id!)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive" title={tc('actions.delete')}><Trash2 className="w-4 h-4" /></button>}</td>
+                      {canEdit && c.status === 'submitted' && <button onClick={() => setDeleteCase(c)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive" title={tc('actions.delete')}><Trash2 className="w-4 h-4" /></button>}</td>
                 </tr>
               );
             })}
@@ -214,13 +214,13 @@ export function PensionCasesListPage() {
         {meta && meta.total > 0 && <Pagination currentPage={meta.current_page} lastPage={meta.last_page} perPage={meta.per_page} total={meta.total} onChange={(p, pp) => updateParams({ page: p, ...(pp ? { per_page: pp } : {}) })} />}
       </div>
       {formOpen && <PensionCaseFormModal pensionCase={editCase ?? undefined} onClose={() => { setFormOpen(false); setEditCase(null); }} />}
-      {deleteId !== null && (
-        <Dialog open onClose={() => setDeleteId(null)} title={t('delete.title')} size="sm">
+      {deleteCase && (
+        <Dialog open onClose={() => setDeleteCase(null)} title={t('delete.title')} size="sm">
           <div className="space-y-4">
             <p className="text-sm">{t('delete.confirm')}</p>
             <div className="flex items-center justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setDeleteId(null)}>{tc('actions.cancel')}</Button>
-              <Button type="button" variant="destructive" disabled={deleteMutation.isPending} onClick={async () => { try { await deleteMutation.mutateAsync(deleteId); } catch { /* toast handled by mutation */ } setDeleteId(null); }}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('delete.confirm_button')}</Button>
+              <Button type="button" variant="outline" onClick={() => setDeleteCase(null)}>{tc('actions.cancel')}</Button>
+              <Button type="button" variant="destructive" disabled={deleteMutation.isPending} onClick={async () => { try { await deleteMutation.mutateAsync(deleteCase); } catch { /* toast handled by mutation */ } setDeleteCase(null); }}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('delete.confirm_button')}</Button>
             </div>
           </div>
         </Dialog>

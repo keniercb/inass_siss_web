@@ -65,6 +65,8 @@
     "month_to_expired": "Months to closure (expired)",
     "month_to_expired_help": "Months the payment can remain in the provisional state from the moment it reached the collection window. After this period elapses, the payment transitions to the expired state.",
     "age_of_majority": "Age of majority",
-    "age_of_majority_help": "Legal age of majority. Entitled relatives below this age require a tutor."
+    "age_of_majority_help": "Legal age of majority. Entitled relatives below this age require a tutor.",
+    "payment_instrument_validity_days": "Payment instrument validity (days)",
+    "payment_instrument_validity_days_help": "Days a provisional payment stays valid: the instrument is created with an expiry of today + validity. The collection window (months) is configured separately."
   }
 }

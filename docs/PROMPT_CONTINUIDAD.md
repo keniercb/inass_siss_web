@@ -173,11 +173,12 @@ Los tres placeholders de `PersonDetailPage` (Expedientes «FE-S5», Pensionado �
 
 ## 3. Estado actual
 
-**Rama activa**: `feat/task-90-92-auditoria-spec-1490`
+**Rama activa**: `main`
 **Spec OpenAPI consumida**: 1.49.0
 **Último commit**: ver `git log --oneline -3`
 
 ### Tareas completadas
+- Task 88 (If-Match): todas las escrituras existentes envían `If-Match` con el `updated_at` servido por el GET (o `*` si no hay validador). Helper central `lib/if-match.ts` (`ifMatchValue`, `ifMatchHeaders`, `resolveDeleteTarget`); `useCrudResource` (update/delete) siempre lo envía; hooks de personas, organizaciones, usuarios, roles, expedientes/subregistros, instrumentos, pensionados, pagos, bases legales y configuración de invalidez reciben el recurso/`updated_at` y lo propagan; en subregistros del expediente el validador es el `updated_at` del expediente padre; tests unitarios `lib/if-match.test.ts`. Contrato: 54 operaciones exigen la cabecera (sin call site: catalogs restore, `users/{id}/person`, PATCH de firmas autorizadas; `general-settings` DELETE no la exige)
 - Task 90/92 (spec 1.49.0): guards de borrado por expediente en mocks (422 contractuales con sondas exportadas de pension-cases) + página de Auditoría (listado filtrable, dif expandible, export CSV con audit.export, deep-link por sujeto) — ver secciones propias arriba
 - Task 72/73 (spec 1.31.0): pagos iniciales, meses imputables, idioma del usuario
 - Task 74 Bloque C (spec 1.32.0): catálogo diseases, eje retirement_type, bloque invalidez en PensionCase

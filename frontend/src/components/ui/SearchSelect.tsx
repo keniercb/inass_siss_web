@@ -243,6 +243,8 @@ export function SearchSelect({
           ref={inputRef}
           id={id}
           type="text"
+          role="combobox"
+          aria-haspopup="listbox"
           placeholder={placeholder ?? (isAsync ? 'Buscar…' : 'Seleccionar…')}
           value={search}
           onChange={(e) => { setSearch(e.target.value); if (!open) setOpen(true); }}

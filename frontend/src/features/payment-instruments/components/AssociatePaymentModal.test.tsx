@@ -30,6 +30,61 @@ function selectInputByLabel(labelText: string): HTMLInputElement {
   return input as HTMLInputElement;
 }
 
+describe('AssociatePaymentModal — If-Match (Task 88)', () => {
+  beforeEach(() => {
+    server.resetHandlers();
+  });
+
+  it('envía If-Match con el updated_at del instrumento al asociar el pago', async () => {
+    const user = userEvent.setup();
+    let ifMatch: string | null = null;
+    server.use(
+      http.get('*/api/v1/payments', () =>
+        HttpResponse.json({
+          data: [
+            {
+              id: 3,
+              pensioner_id: 1,
+              payment: { id: 103, payment_form: 'nomina electronica', period: '2026-09', year: 2026, month: 9 },
+              amount: '3250.00',
+              status: 'provitional',
+              created_at: '2026-09-01T00:00:00Z',
+              updated_at: null,
+            },
+          ],
+          meta: { current_page: 1, per_page: 100, total: 1, last_page: 1 },
+        }),
+      ),
+      http.post('*/api/v1/payment-instruments/:id/payments', ({ request }) => {
+        ifMatch = request.headers.get('If-Match');
+        return HttpResponse.json({ data: { id: 1 } });
+      }),
+    );
+
+    render(
+      <TestWrapper>
+        <AssociatePaymentModal
+          instrumentId={1}
+          pensionerId={1}
+          type="provisional_payment"
+          updatedAt="2026-11-27T10:00:00.000000Z"
+          onClose={() => {}}
+        />
+      </TestWrapper>,
+    );
+
+    const paymentInput = selectInputByLabel('Pago a asociar *');
+    await user.click(paymentInput);
+    const option = await screen.findByText('2026-09 · 3250.00');
+    await user.click(option);
+    await user.click(screen.getByRole('button', { name: 'Asociar' }));
+
+    await waitFor(() => {
+      expect(ifMatch).toBe('2026-11-27T10:00:00.000000Z');
+    });
+  });
+});
+
 describe('AssociatePaymentModal — opciones sin el id del pago', () => {
   beforeEach(() => {
     server.resetHandlers();

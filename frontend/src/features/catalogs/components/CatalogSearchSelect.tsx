@@ -210,9 +210,10 @@ export function CatalogSearchSelect({
         >
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Código</label>
+              <label className="block text-sm font-medium mb-1" htmlFor="new-catalog-code">Código</label>
               <Input
                 type="text"
+                id="new-catalog-code"
                 value={newCode}
                 onChange={(e) => setNewCode(e.target.value)}
                 placeholder="ABC"
@@ -220,9 +221,10 @@ export function CatalogSearchSelect({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Nombre *</label>
+              <label className="block text-sm font-medium mb-1" htmlFor="new-catalog-name">Nombre *</label>
               <Input
                 type="text"
+                id="new-catalog-name"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Nombre del item"

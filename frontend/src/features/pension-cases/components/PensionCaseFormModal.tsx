@@ -232,7 +232,7 @@ export function PensionCaseFormModal({ pensionCase, onClose }: PensionCaseFormMo
           death_certificate_date: isFallecimientoCase ? (deathCertificateDate || null) : null,
           forced_age_retirement: isFallecimientoCase ? forcedAgeRetirement : null,
         };
-        await updateMutation.mutateAsync({ id: pensionCase.id!, input: updateInput });
+        await updateMutation.mutateAsync({ id: pensionCase.id!, input: updateInput, pensionCase });
       } else {
         await createMutation.mutateAsync(input);
       }
@@ -538,8 +538,8 @@ export function PensionCaseFormModal({ pensionCase, onClose }: PensionCaseFormMo
               <label className="block text-sm font-medium mb-1">{t('form.death_certificate')} *</label>
               <Input type="text" maxLength={100} placeholder="Certificado N.º" value={deathCertificate} onChange={(e) => setDeathCertificate(e.target.value)} />
             </div>
-            <label className="flex items-start gap-2 pt-1">
-              <input type="checkbox" checked={forcedAgeRetirement} onChange={(e) => setForcedAgeRetirement(e.target.checked)} className="w-4 h-4 mt-0.5" />
+            <label htmlFor="forced-age-retirement" aria-label={t('form.forced_age_retirement')} className="flex items-start gap-2 pt-1">
+              <input id="forced-age-retirement" type="checkbox" checked={forcedAgeRetirement} onChange={(e) => setForcedAgeRetirement(e.target.checked)} className="w-4 h-4 mt-0.5" />
               <span className="text-sm">
                 <strong>{t('form.forced_age_retirement')}</strong>
                 <span className="block text-xs text-muted-foreground mt-0.5">{t('form.forced_age_retirement_help')}</span>

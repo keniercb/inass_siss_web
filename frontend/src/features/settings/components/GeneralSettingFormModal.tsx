@@ -28,6 +28,8 @@ const SETTING_FIELDS = [
   { name: 'month_to_provitional', type: 'number', labelKey: 'form.month_to_provitional', helpKey: 'form.month_to_provitional_help', required: true, min: 1 },
   { name: 'month_to_expired', type: 'number', labelKey: 'form.month_to_expired', helpKey: 'form.month_to_expired_help', required: true, min: 1 },
   { name: 'age_of_majority', type: 'number', labelKey: 'form.age_of_majority', helpKey: 'form.age_of_majority_help', required: true, min: 1, max: 120 },
+  // Task 93/D-9304: vigencia del instrumento de pago (días)
+  { name: 'payment_instrument_validity_days', type: 'number', labelKey: 'form.payment_instrument_validity_days', helpKey: 'form.payment_instrument_validity_days_help', required: true, min: 1 },
 ] as const;
 
 export function GeneralSettingFormModal({ onClose }: GeneralSettingFormModalProps) {
@@ -37,7 +39,7 @@ export function GeneralSettingFormModal({ onClose }: GeneralSettingFormModalProp
   const createMutation = useCreateSetting();
 
   const form = useForm<CreateSettingInput>({
-    resolver: zodResolver(createSettingSchemaWithValidation),
+    resolver: zodResolver(createSettingSchemaWithValidation as never) as never,
     defaultValues: {
       combatant_threshold_date: '',
       pre_threshold_percent: 0.5,
@@ -50,6 +52,8 @@ export function GeneralSettingFormModal({ onClose }: GeneralSettingFormModalProp
       month_to_provitional: 1,
       month_to_expired: 1,
       age_of_majority: 18,
+      // Task 93/D-9304: ejemplo de la spec (30 días)
+      payment_instrument_validity_days: 30,
     },
   });
 

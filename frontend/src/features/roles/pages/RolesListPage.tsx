@@ -113,7 +113,7 @@ export function RolesListPage() {
             <p className="text-sm">{t('delete.confirm')}</p>
             <div className="flex items-center justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setDeleteRole(null)}>{tc('actions.cancel')}</Button>
-              <Button type="button" variant="destructive" onClick={async () => { await deleteMutation.mutateAsync(deleteRole.id!); setDeleteRole(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('delete.confirm_button')}</Button>
+              <Button type="button" variant="destructive" onClick={async () => { await deleteMutation.mutateAsync(deleteRole); setDeleteRole(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('delete.confirm_button')}</Button>
             </div>
           </div>
         </Dialog>

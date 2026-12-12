@@ -12,13 +12,15 @@ import { http } from '@/lib/http';
 
 interface EntitledRelativeFormModalProps {
   caseId: string;
+  /** `updated_at` del expediente padre (validador If-Match). */
+  caseUpdatedAt?: string | null;
   onClose: () => void;
 }
 
-export function EntitledRelativeFormModal({ caseId, onClose }: EntitledRelativeFormModalProps) {
+export function EntitledRelativeFormModal({ caseId, caseUpdatedAt, onClose }: EntitledRelativeFormModalProps) {
   const { t } = useTranslation('pension-cases');
   const { t: tc } = useTranslation('common');
-  const mutation = useAddEntitledRelative(caseId);
+  const mutation = useAddEntitledRelative(caseId, caseUpdatedAt);
 
   const [beneficiaryPersonId, setBeneficiaryPersonId] = useState<number | null>(null);
   const [beneficiaryTypeId, setBeneficiaryTypeId] = useState<number>(0);

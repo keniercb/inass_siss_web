@@ -47,4 +47,32 @@ export function useAuditLogs(params: AuditLogsListParams = {}) {
   });
 }
 
+/** Ítem del vocabulario de objetos auditados (Task 93/D-9303). */
+export interface AuditSubjectType {
+  /** FQCN del sujeto — valor exacto que viaja en el filtro subject_type */
+  value: string;
+  /** Nombre legible resuelto por el mapa controlado del backend */
+  label: string;
+  /** Entradas que el tipo acumula en la bitácora */
+  total: number;
+}
+
+/**
+ * GET /audit-logs/subject-types — vocabulario del filtro subject_type
+ * (Task 93/D-9303): los DISTINCT subject_type de la bitácora con su volumen,
+ * ascendente por FQCN. Bajo el mismo permiso audit.view del listado.
+ */
+export function useAuditSubjectTypes() {
+  return useQuery({
+    queryKey: ['audit-logs', 'subject-types'],
+    queryFn: async () => {
+      const response = await http.get<{ data: AuditSubjectType[] }>(
+        '/audit-logs/subject-types',
+      );
+      return response.data.data;
+    },
+    staleTime: 60_000,
+  });
+}
+
 export type { AuditLogEntry };

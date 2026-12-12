@@ -86,7 +86,7 @@ export function AgencyFormModal<TResource, TCreateInput, TUpdateInput>({
   });
 
   const form = useForm<AgencyInput>({
-    resolver: zodResolver(agencyConfig.schemas.create),
+    resolver: zodResolver(agencyConfig.schemas.create as never) as never,
     defaultValues: resource
       ? {
           code: resource.code ?? '',
@@ -108,7 +108,7 @@ export function AgencyFormModal<TResource, TCreateInput, TUpdateInput>({
   const onSubmit = form.handleSubmit(async (input) => {
     try {
       if (isEdit && resource) {
-        await updateMutation.mutateAsync({ id: resource.id!, input: input as never });
+        await updateMutation.mutateAsync({ id: resource.id!, input: input as never, resource });
       } else {
         await createMutation.mutateAsync(input as never);
       }

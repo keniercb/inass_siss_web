@@ -55,7 +55,7 @@ export const createCaseSchema = z.object({
 }).superRefine((data, ctx) => {
   if (data.rebel_army_member === true && !data.rebel_army_join_date) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['rebel_army_join_date'],
       message: 'La fecha de alta en el Ejército Rebelde es obligatoria si pertenece al mismo',
     });
@@ -234,7 +234,7 @@ export const transitionSchema = z.object({
   // pero hacemos una pre-validación de UX para evitar viajes innecesarios.
   if (data.note != null && data.note.length > 0 && data.note.length < 10) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['note'],
       message: 'La nota debe tener al menos 10 caracteres',
     });

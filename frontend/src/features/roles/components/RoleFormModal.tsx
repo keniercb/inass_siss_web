@@ -84,7 +84,7 @@ export function RoleFormModal({ role, onClose }: RoleFormModalProps) {
     input.permissions = Array.from(selectedPerms).sort();
     try {
       if (isEdit && role) {
-        await updateMutation.mutateAsync({ id: role.id!, input });
+        await updateMutation.mutateAsync({ id: role.id!, input, role });
       } else {
         await createMutation.mutateAsync(input);
       }
