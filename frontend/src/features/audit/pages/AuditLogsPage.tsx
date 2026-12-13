@@ -5,7 +5,8 @@ import {
   Download, ChevronDown, ChevronRight, ShieldCheck, X,
 } from 'lucide-react';
 import { usePermiso } from '@/hooks/use-permiso';
-import { useAuditLogs, useAuditSubjectTypes } from '../api/queries';
+import { useAuditLogs } from '../api/queries';
+import { SubjectTypeAutocomplete } from '../components/SubjectTypeAutocomplete';
 import { useExportAuditLogs } from '../api/mutations';
 import { AUDIT_EVENT_META, AUDIT_EVENTS } from '../event-meta';
 import { formatDateTime } from '@/lib/utils';
@@ -112,9 +113,6 @@ export function AuditLogsPage() {
 
   const { data, isLoading, isError } = useAuditLogs({ ...params, page, per_page: PER_PAGE });
   const exportMutation = useExportAuditLogs();
-  // Task 93/D-9303: el vocabulario del filtro subject_type viene del backend
-  // (DISTINCT de la bitácora con su volumen) — ya no se escribe el FQCN a mano.
-  const { data: subjectTypes } = useAuditSubjectTypes();
   const canExport = can('audit.export');
 
   const items = data?.data ?? [];
@@ -199,19 +197,10 @@ export function AuditLogsPage() {
         {advancedOpen && (
           <div className="flex flex-wrap gap-3 items-center pt-1 border-t border-border">
             <div className="w-72">
-              <SearchSelect
+              <SubjectTypeAutocomplete
                 value={subjectType}
-                onChange={(v) => { setSubjectType(String(v ?? '')); setPage(1); }}
-                options={[
-                  { value: '', label: t('filters.subject_type_all') },
-                  ...(subjectTypes ?? []).map((s) => ({
-                    value: s.value,
-                    label: s.label,
-                    secondary: String(s.total),
-                  })),
-                ]}
+                onChange={(v) => { setSubjectType(v); setPage(1); }}
                 placeholder={t('filters.subject_type')}
-                initialDisplayValue={initialSubjectType || undefined}
               />
             </div>
             <div className="w-40">
