@@ -75,4 +75,24 @@ export function useAuditSubjectTypes() {
   });
 }
 
+/**
+ * GET /users — nombres para la columna «Autor» de la bitácora
+ * (ajuste de usuario 2026-12-12). Resolución best-effort: si el actor no
+ * puede listar usuarios (sin `users.view`), la consulta falla en silencio y
+ * la columna cae al `ID {causer_id}` contractual.
+ */
+export function useAuditCausers() {
+  return useQuery({
+    queryKey: ['users', 'options', 'audit'],
+    queryFn: async () => {
+      const response = await http.get<
+        PaginatedResponse<{ id: number; name: string }>
+      >('/users', { params: { per_page: 200 } });
+      return response.data.data;
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
 export type { AuditLogEntry };

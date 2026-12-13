@@ -82,8 +82,59 @@ describe('AuditLogsPage — listado, filtros y exportación', () => {
     }, { timeout: 3000 });
     expect(screen.getAllByText('Creación').length).toBeGreaterThan(0);
 
-    // Celda del autor con el prefijo del contrato (ID <causer_id>)
-    expect(screen.getAllByText('ID 1').length).toBeGreaterThan(0);
+    // Celda del autor: nombre resuelto de GET /users (causer_id 1 = SGP
+    // Demo Admin en el mock), con el ID contractual como tooltip
+    expect(screen.getAllByText('SGP Demo Admin').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Carlos Especialista').length).toBeGreaterThan(0);
+
+    // Ajuste 2026-12-12: la consulta FUC tiene su badge y, al no llevar
+    // sujeto (entrada vendor), el «Tipo de objeto» responde «—»
+    expect(screen.getAllByText('Consulta FUC').length).toBeGreaterThan(0);
+
+    // Columna «Tipo de objeto»: label del vocabulario, no el FQCN
+    expect(screen.getAllByText('Persona').length).toBeGreaterThan(0);
+  });
+
+  it('el filtro de eventos incluye fuc_consulted y viaja como tal', async () => {
+    const listCalls: URLSearchParams[] = [];
+    server.use(
+      http.get('http://localhost:8000/api/v1/audit-logs', ({ request }) => {
+        listCalls.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ data: [], meta: { current_page: 1, per_page: 15, total: 0, last_page: 1 } });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<TestWrapper />);
+
+    const eventInput = screen.getByPlaceholderText('Todos los eventos');
+    await user.click(eventInput);
+    await user.clear(eventInput);
+    const option = await screen.findByRole('option', { name: 'Consulta FUC' }, { timeout: 3000 });
+    await user.click(option);
+
+    await waitFor(() => {
+      expect(listCalls.length).toBeGreaterThan(0);
+    }, { timeout: 3000 });
+
+    const last = listCalls[listCalls.length - 1]!;
+    expect(last.get('event')).toBe('fuc_consulted');
+  });
+
+  it('sin acceso al listado de usuarios la columna Autor cae al ID', async () => {
+    server.use(
+      http.get('http://localhost:8000/api/v1/users', () =>
+        HttpResponse.json({ message: 'No autorizado.' }, { status: 403 }),
+      ),
+    );
+
+    render(<TestWrapper />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('ID 1').length).toBeGreaterThan(0);
+    }, { timeout: 3000 });
+    // El resto de la página sigue funcionando (el 403 no rompe el listado)
+    expect(screen.getAllByText('Actualización').length).toBeGreaterThan(0);
   });
 
   it('los filtros viajan en la consulta: evento, autor y sujeto por deep-link', async () => {
