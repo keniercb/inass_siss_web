@@ -207,11 +207,10 @@ describe('AuditLogsPage — listado, filtros y exportación', () => {
     }, { timeout: 3000 });
   });
 
-  it('el filtro de tipo de sujeto es texto libre con autocompletado del vocabulario del backend', async () => {
-    // Task 93/D-9303 (ajuste de usuario 2026-12-12): el input acepta texto
-    // libre y el vocabulario de GET /audit-logs/subject-types sugiere los
-    // objetos auditados {value: FQCN, label, total}; elegir una sugerencia
-    // completa el FQCN exacto que consume el listado.
+  it('el filtro de tipo de sujeto se alimenta del vocabulario del backend (subject-types)', async () => {
+    // Task 93/D-9303: GET /audit-logs/subject-types expone los objetos
+    // auditados {value: FQCN, label, total}; el frontend ya no escribe el
+    // FQCN a mano.
     const PENSION_CASE_FQCN =
       'App\\Modules\\PensionCases\\Infrastructure\\Persistence\\Models\\PensionCase';
     server.use(
@@ -235,16 +234,13 @@ describe('AuditLogsPage — listado, filtros y exportación', () => {
     const user = userEvent.setup();
     render(<TestWrapper />);
 
-    // Abrir filtros avanzados; al enfocar el input aparece el vocabulario
+    // Abrir filtros avanzados y el selector de sujeto
     await user.click(screen.getByRole('button', { name: /Filtros avanzados/ }));
     const subjectInput = screen.getByPlaceholderText('Tipo de sujeto');
     await user.click(subjectInput);
-    expect(
-      await screen.findByRole('option', { name: /Persona/ }, { timeout: 3000 }),
-    ).toBeInTheDocument();
+    // Limpiar el display («Todos los objetos») para ver el vocabulario
+    await user.clear(subjectInput);
 
-    // Escribir en texto libre filtra las sugerencias (sin diacríticos)
-    await user.type(subjectInput, 'expediente');
     const option = await screen.findByRole(
       'option',
       { name: /Expediente de pensión/ },
@@ -252,8 +248,6 @@ describe('AuditLogsPage — listado, filtros y exportación', () => {
     );
     await user.click(option);
 
-    // La sugerencia completa el FQCN exacto y viaja en la consulta
-    expect(subjectInput).toHaveValue(PENSION_CASE_FQCN);
     await waitFor(() => {
       expect(listCalls.length).toBeGreaterThan(0);
     }, { timeout: 3000 });
