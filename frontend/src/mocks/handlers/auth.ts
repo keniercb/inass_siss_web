@@ -110,6 +110,81 @@ export const authHandlers = [
     });
   }),
 
+  // GET /health (Task 94/D-9401..D-9404) — público, antes del login. El
+  // backend cachea 5s; el mock responde ok con las tres verificaciones.
+  http.get(`${API_BASE}/health`, () => {
+    return HttpResponse.json({
+      data: {
+        status: 'ok',
+        checks: { app: true, business_db: true, audit_db: true },
+        version: '1.51.0',
+      },
+    });
+  }),
+
+  // POST /auth/2fa/enroll (Task 94/D-9408) — secreto pendiente + URI otpauth
+  http.post(`${API_BASE}/auth/2fa/enroll`, () => {
+    return HttpResponse.json({
+      data: {
+        uri: 'otpauth://totp/SGP:admin%40sgp.local?secret=DEMOS3CRETK234567&issuer=SGP&algorithm=SHA1&digits=6&period=30',
+      },
+    });
+  }),
+
+  // POST /auth/2fa/activate (Task 94/D-9409) — verifica el código y responde
+  // los DIEZ códigos de recuperación en claro (el mock los hace fijos)
+  http.post(`${API_BASE}/auth/2fa/activate`, async ({ request }) => {
+    const body = (await request.json()) as { code?: string };
+    if (body.code !== '123456') {
+      return HttpResponse.json(
+        { message: 'Error de validación.', errors: { code: ['El código no es válido.'] } },
+        { status: 422 },
+      );
+    }
+    const recoveryCodes = Array.from({ length: 10 }, (_, i) => {
+      const n = String(i + 1).padStart(2, '0');
+      return `9F${n}-A${n}C${n}D1`;
+    });
+    return HttpResponse.json({ data: { recovery_codes: recoveryCodes } });
+  }),
+
+  // POST /auth/2fa/verify (Task 94/D-9407/D-9411) — segundo paso del login:
+  // challenge_token de un solo uso + código TOTP (o código de recuperación)
+  http.post(`${API_BASE}/auth/2fa/verify`, async ({ request }) => {
+    const body = (await request.json()) as {
+      challenge_token?: string;
+      code?: string;
+    };
+    const isRecoveryFormat = /^[A-Z0-9]{4}-[A-Z0-9]{4,}$/i.test(body.code ?? '');
+    const valid =
+      body.challenge_token === 'demo-2fa-challenge' &&
+      (body.code === '123456' || isRecoveryFormat);
+    if (!valid) {
+      return HttpResponse.json(
+        { message: 'Reto desconocido, expirado o código inválido.' },
+        { status: 401 },
+      );
+    }
+    const user = findUserByEmail('admin@sgp.local');
+    if (!user) {
+      return HttpResponse.json({ message: 'Unauthenticated.' }, { status: 401 });
+    }
+    return HttpResponse.json({
+      data: {
+        token: user.token,
+        token_type: user.token_type,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          roles: user.roles,
+          permissions: user.permissions,
+          language: user.language,
+        },
+      },
+    });
+  }),
+
   // GET /auth/me
   http.get(`${API_BASE}/auth/me`, ({ request }) => {
     const authHeader = request.headers.get('Authorization');

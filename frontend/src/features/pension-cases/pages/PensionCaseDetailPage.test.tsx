@@ -62,7 +62,9 @@ describe('PensionCaseDetailPage — subregistros con errores del backend visible
     useAuthStore.getState().login('test-token', MOCK_USERS.admin!);
   });
 
-  it('muestra el 422 del par año-expediente único al repetir un año salarial', async () => {
+  // Obs-6: la escritura + debounce 300ms + MSW puede superar los 5s por
+  // defecto cuando la suite corre en paralelo — se estabiliza a 10s.
+  it('muestra el 422 del par año-expediente único al repetir un año salarial', { timeout: 10_000 }, async () => {
     const user = userEvent.setup();
     render(<TestWrapper path="/expedientes/1" />);
 

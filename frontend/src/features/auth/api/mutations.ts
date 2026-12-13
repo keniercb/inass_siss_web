@@ -4,8 +4,12 @@ import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { useApiError } from '@/lib/api-error';
 import { useAuthStore, type AuthUser } from '@/store/auth-store';
+import type { components } from '@/types/api';
 
 interface AuthMeResponse { data: AuthUser; }
+
+type TwoFactorEnrollment = components['schemas']['TwoFactorEnrollment'];
+type TwoFactorActivation = components['schemas']['TwoFactorActivation'];
 
 /**
  * PATCH /auth/language — cambiar el propio idioma de respuesta (Task 72/SGP-56, D-110).
@@ -43,6 +47,51 @@ export function useChangeLanguage() {
     },
     onError: (err: unknown) => {
       toastApiError(err, { title: t('language.change_error'), silent422: true });
+    },
+  });
+}
+
+/**
+ * POST /auth/2fa/enroll — iniciar el alta del segundo factor (TOTP)
+ * (Task 94/D-9408): genera el secreto cifrado en estado `pending` y responde
+ * el URI otpauth:// que el frontend renderiza como QR. Re-enrolar invalida el
+ * secreto previo; un factor YA activo responde 422 tipado (el toast muestra
+ * el mensaje del backend).
+ */
+export function useTwoFactorEnroll() {
+  const { t } = useTranslation('auth');
+  const { toastApiError } = useApiError();
+
+  return useMutation({
+    mutationFn: async () => {
+      const r = await http.post<{ data: TwoFactorEnrollment }>('/auth/2fa/enroll');
+      return r.data.data;
+    },
+    onError: (err: unknown) => {
+      toastApiError(err, { title: t('security.enroll_error') });
+    },
+  });
+}
+
+/**
+ * POST /auth/2fa/activate — confirmar el alta verificando un código
+ * (Task 94/D-9408/D-9409): activa el factor y responde los DIEZ códigos de
+ * recuperación en claro, que la UI muestra UNA SOLA VEZ.
+ */
+export function useTwoFactorActivate() {
+  const { t } = useTranslation('auth');
+  const { toastApiError } = useApiError();
+
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const r = await http.post<{ data: TwoFactorActivation }>(
+        '/auth/2fa/activate',
+        { code },
+      );
+      return r.data.data;
+    },
+    onError: (err: unknown) => {
+      toastApiError(err, { title: t('security.activate_error') });
     },
   });
 }

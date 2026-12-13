@@ -4,6 +4,7 @@ import { PublicLayout } from '@/layout/PublicLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { ProfilePage } from '@/pages/ProfilePage';
 import { ModulePlaceholder } from '@/pages/ModulePlaceholder';
 import { NotFound } from '@/pages/NotFound';
 import { CatalogIndexPage } from '@/features/catalogs/pages/CatalogIndexPage';
@@ -55,6 +56,10 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard', element: <DashboardPage /> },
+
+      // Perfil de la cuenta + segundo factor (Task 94) — el menú de usuario
+      // ya enlazaba a /perfil
+      { path: 'perfil', element: <ProfilePage /> },
 
       // Catálogos — índice + 16 tipos via /catalogos/:type
       {

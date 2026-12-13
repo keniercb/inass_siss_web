@@ -5,16 +5,82 @@
     "new": "Nuevo usuario",
     "search_placeholder": "Buscar por nombre o email…",
     "empty": "No hay usuarios para los filtros seleccionados",
-    "filter": { "all": "Todos", "active": "Activos", "inactive": "Desactivados", "locked": "Bloqueados" },
-    "columns": { "name": "Nombre", "email": "Email", "roles": "Roles", "office": "Oficina", "status": "Estado" },
-    "status": { "active": "Activo", "inactive": "Desactivado", "locked": "Bloqueado" }
+    "filter": {
+      "all": "Todos",
+      "active": "Activos",
+      "inactive": "Desactivados",
+      "locked": "Bloqueados"
+    },
+    "columns": {
+      "name": "Nombre",
+      "email": "Email",
+      "roles": "Roles",
+      "office": "Oficina",
+      "status": "Estado"
+    },
+    "status": {
+      "active": "Activo",
+      "inactive": "Desactivado",
+      "locked": "Bloqueado"
+    }
   },
-  "create": { "title": "Crear usuario", "description": "Complete los datos de la nueva cuenta", "success": "Usuario creado correctamente", "error": "Ocurrió un error al crear el usuario", "duplicate": "Ya existe un usuario con ese email" },
-  "edit": { "title": "Editar usuario", "description": "Modifique el nombre y los roles del usuario" },
-  "update": { "success": "Usuario actualizado correctamente", "error": "Ocurrió un error al actualizar el usuario" },
-  "delete": { "title": "Desactivar usuario", "confirm": "Esta acción desactivará la cuenta lógicamente. El usuario no podrá iniciar sesión pero sus datos se conservan.", "confirm_button": "Desactivar", "success": "Usuario desactivado correctamente", "error": "Ocurrió un error al desactivar el usuario" },
-  "restore": { "title": "Reactivar usuario", "success": "Usuario reactivado correctamente", "error": "Ocurrió un error al reactivar el usuario" },
-  "unlock": { "title": "Desbloquear usuario", "success": "Usuario desbloqueado correctamente", "error": "Ocurrió un error al desbloquear el usuario" },
-  "reset_password": { "title": "Restablecer contraseña", "for_user": "Para usuario", "confirm": "Restablecer", "success": "Contraseña restablecida correctamente", "error": "Ocurrió un error al restablecer la contraseña" },
-  "form": { "name": "Nombre", "email": "Email", "password": "Contraseña", "email_immutable": "El email no puede modificarse tras la creación", "office_id": "Oficina", "office_required": "Debe seleccionar una oficina", "roles": "Roles", "roles_required": "Debe asignar al menos un rol", "role_system": "sistema", "new_password": "Nueva contraseña", "password_min": "La contraseña debe tener al menos 8 caracteres" }
+  "create": {
+    "title": "Crear usuario",
+    "description": "Complete los datos de la nueva cuenta",
+    "success": "Usuario creado correctamente",
+    "error": "Ocurrió un error al crear el usuario",
+    "duplicate": "Ya existe un usuario con ese email"
+  },
+  "edit": {
+    "title": "Editar usuario",
+    "description": "Modifique el nombre y los roles del usuario"
+  },
+  "update": {
+    "success": "Usuario actualizado correctamente",
+    "error": "Ocurrió un error al actualizar el usuario"
+  },
+  "delete": {
+    "title": "Desactivar usuario",
+    "confirm": "Esta acción desactivará la cuenta lógicamente. El usuario no podrá iniciar sesión pero sus datos se conservan.",
+    "confirm_button": "Desactivar",
+    "success": "Usuario desactivado correctamente",
+    "error": "Ocurrió un error al desactivar el usuario"
+  },
+  "restore": {
+    "title": "Reactivar usuario",
+    "success": "Usuario reactivado correctamente",
+    "error": "Ocurrió un error al reactivar el usuario"
+  },
+  "unlock": {
+    "title": "Desbloquear usuario",
+    "success": "Usuario desbloqueado correctamente",
+    "error": "Ocurrió un error al desbloquear el usuario"
+  },
+  "reset_password": {
+    "title": "Restablecer contraseña",
+    "for_user": "Para usuario",
+    "confirm": "Restablecer",
+    "success": "Contraseña restablecida correctamente",
+    "error": "Ocurrió un error al restablecer la contraseña"
+  },
+  "form": {
+    "name": "Nombre",
+    "email": "Email",
+    "password": "Contraseña",
+    "email_immutable": "El email no puede modificarse tras la creación",
+    "office_id": "Oficina",
+    "office_required": "Debe seleccionar una oficina",
+    "roles": "Roles",
+    "roles_required": "Debe asignar al menos un rol",
+    "role_system": "sistema",
+    "new_password": "Nueva contraseña",
+    "password_min": "La contraseña debe tener al menos 8 caracteres"
+  },
+  "reset_2fa": {
+    "title": "Reiniciar 2FA",
+    "confirm": "Se borrará el secreto TOTP y los códigos de recuperación de esta cuenta. El usuario deberá reconfigurar el segundo factor en su próximo inicio de sesión.",
+    "confirm_button": "Reiniciar",
+    "success": "Segundo factor reiniciado correctamente",
+    "error": "Ocurrió un error al reiniciar el segundo factor"
+  }
 }

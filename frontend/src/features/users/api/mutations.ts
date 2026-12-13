@@ -122,3 +122,37 @@ export function useResetPassword() {
     },
   });
 }
+
+/**
+ * POST /users/{id}/2fa/reset — reset administrativo del segundo factor
+ * (Task 94/D-9410): borra el secreto TOTP y los códigos de recuperación y
+ * deja la cuenta en `disabled` — la válvula de recuperación cuando el usuario
+ * perdió teléfono Y códigos. Requiere `users.manage` y If-Match; queda en la
+ * bitácora por la escritura de la fila (ADR-42).
+ */
+export function useResetUser2fa() {
+  const qc = useQueryClient();
+  const { t } = useTranslation('users');
+  const toast = useToast();
+  const { toastApiError } = useApiError();
+
+  return useMutation({
+    mutationFn: async (input: User | IfMatchEntity | number | string) => {
+      const { id, source } = resolveDeleteTarget(input as User & IfMatchEntity);
+      const r = await http.post<ApiResponse<User>>(
+        `/users/${id}/2fa/reset`,
+        undefined,
+        { headers: ifMatchHeaders(source) },
+      );
+      return r.data.data;
+    },
+    onSuccess: (user) => {
+      qc.invalidateQueries({ queryKey: ['users', 'list'] });
+      qc.setQueryData(['users', 'detail', String(user.id)], { data: user });
+      toast.success(t('reset_2fa.success'));
+    },
+    onError: (err: unknown) => {
+      toastApiError(err, { title: t('reset_2fa.error') });
+    },
+  });
+}

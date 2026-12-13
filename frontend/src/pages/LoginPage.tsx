@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
 import { Lock, Mail, LogIn } from 'lucide-react';
 import { useAuthStore } from '@/store/auth-store';
+import { useHealth } from '@/features/auth/api/queries';
 import { http } from '@/lib/http';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
@@ -31,9 +32,11 @@ type LoginInput = z.infer<typeof loginSchema>;
 // Respuesta del backend SGP (envolvente RF-API-002)
 interface LoginApiResponse {
   data: {
-    token: string;
-    token_type: string;
-    user: AuthUser;
+    token?: string;
+    token_type?: string;
+    user?: AuthUser;
+    /** Task 94: reto del login en dos pasos (202 cuando la cuenta tiene 2FA) */
+    challenge_token?: string;
   };
 }
 
@@ -77,6 +80,11 @@ export function LoginPage() {
 
   const isLocked = lockSeconds > 0;
 
+  // Task 94: salud del servidor (banner pre-login) y login en dos pasos
+  const health = useHealth();
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -91,9 +99,16 @@ export function LoginPage() {
       // Resetear contador de intentos fallidos
       setFailedAttempts(0);
       setLockSeconds(0);
-      login(data.data.token, data.data.user);
-      toast.success(tCommon('status.success'));
-      navigate(from, { replace: true });
+      // Task 94: login en dos pasos — el 202 entrega el challenge_token
+      if (data.data.challenge_token) {
+        setChallengeToken(data.data.challenge_token);
+        return;
+      }
+      if (data.data.token && data.data.user) {
+        login(data.data.token, data.data.user);
+        toast.success(tCommon('status.success'));
+        navigate(from, { replace: true });
+      }
     },
     onError: (error) => {
       const status = error.response?.status;
@@ -132,6 +147,41 @@ export function LoginPage() {
     },
   });
 
+  // Task 94/D-9407/D-9409/D-9411: segundo paso del login — el challenge_token
+  // de un solo uso más el código TOTP (o de recuperación) abren la sesión. Un
+  // código fallido alimenta el mismo bloqueo por fuerza bruta del backend.
+  const verifyMutation = useMutation<LoginApiResponse, LoginError, { code: string }>({
+    mutationFn: async ({ code }) => {
+      const response = await http.post<LoginApiResponse>('/auth/2fa/verify', {
+        challenge_token: challengeToken,
+        code,
+      });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      setFailedAttempts(0);
+      setLockSeconds(0);
+      if (data.data.token && data.data.user) {
+        login(data.data.token, data.data.user);
+        toast.success(tCommon('status.success'));
+        navigate(from, { replace: true });
+      }
+    },
+    onError: (error) => {
+      const status = error.response?.status;
+      if (status === 401) {
+        const message = error.response?.data?.message;
+        toast.error(message ?? t('two_factor.errors.invalid'));
+      } else if (status === 422) {
+        const errors = error.response?.data?.errors;
+        const first = errors ? Object.values(errors).flat()[0] : undefined;
+        toast.error(first ?? t('two_factor.errors.invalid'));
+      } else {
+        toast.error(tCommon('errors.server'));
+      }
+    },
+  });
+
   const onSubmit = form.handleSubmit((input) => {
     if (isLocked) return;
     void loginMutation.mutate(input);
@@ -156,6 +206,18 @@ export function LoginPage() {
         </div>
       )}
 
+      {/* Task 94/D-9110: salud del servidor antes del login */}
+      {health.data?.status === 'degraded' && (
+        <div className="mb-4 p-3 rounded-md bg-warning/10 border border-warning/30 text-sm text-foreground">
+          {t('health.degraded')}
+        </div>
+      )}
+      {health.data?.status === 'down' && (
+        <div className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/30 text-sm text-destructive">
+          {t('health.down')}
+        </div>
+      )}
+
       {isLocked && (
         <div className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/30 text-sm text-destructive flex items-center gap-2">
           <Lock className="w-4 h-4" />
@@ -174,6 +236,58 @@ export function LoginPage() {
         <p className="text-sm text-muted-foreground mt-1">{t('login.subtitle')}</p>
       </div>
 
+      {challengeToken ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!twoFactorCode.trim() || verifyMutation.isPending) return;
+            verifyMutation.mutate({ code: twoFactorCode.trim() });
+          }}
+          className="space-y-4"
+          noValidate
+        >
+          <div>
+            <h1 className="text-2xl font-semibold text-foreground">{t('two_factor.title')}</h1>
+            <p className="text-sm text-muted-foreground mt-1">{t('two_factor.subtitle')}</p>
+          </div>
+          <div>
+            <label htmlFor="twofa-code" className="block text-sm font-medium text-foreground mb-1">
+              {t('two_factor.code')}
+            </label>
+            <Input
+              id="twofa-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder={t('two_factor.code_placeholder')}
+              error={verifyMutation.isError}
+              value={twoFactorCode}
+              onChange={(e) => setTwoFactorCode(e.target.value)}
+              disabled={verifyMutation.isPending}
+            />
+          </div>
+          <Button
+            type="submit"
+            disabled={!twoFactorCode.trim() || verifyMutation.isPending}
+            className="w-full"
+          >
+            {verifyMutation.isPending ? t('two_factor.verifying') : t('two_factor.verify')}
+          </Button>
+          <p className="text-xs text-muted-foreground text-center">{t('two_factor.hint')}</p>
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setChallengeToken(null);
+                setTwoFactorCode('');
+              }}
+              className="text-xs text-primary hover:underline"
+            >
+              {t('two_factor.back')}
+            </button>
+          </div>
+        </form>
+      ) : (
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {/* Email */}
         <div>
@@ -265,6 +379,7 @@ export function LoginPage() {
           </details>
         )}
       </form>
+      )}
     </div>
   );
 }
