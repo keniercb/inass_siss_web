@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/types/api';
 import { AUDIT_SUBJECT_TYPE_PERSON } from '@/features/audit/api/subject-types';
+import type { AuditEvent } from '@/features/audit/event-meta';
 
 type AuditLogEntry = components['schemas']['AuditLogEntry'];
 
@@ -8,10 +9,15 @@ type AuditLogEntry = components['schemas']['AuditLogEntry'];
  * Variante de siembra del AuditLogEntry: el contrato tipa old/changes como
  * objetos libres y openapi-typescript los genera como Record<string, never>,
  * que no acepta literales con valores — el diff de siembra usa unknown.
+ * El enum `event` de la spec (1.50.0) todavía lista solo los 4 literales
+ * RF-AUD-001, pero la bitácora real ya lleva `fuc_consulted` (el
+ * FucQueryAuditLogger del módulo CitizenFuc) — la semilla usa el union
+ * ampliado del frontend hasta que la spec lo ancle.
  */
-type AuditLogSeed = Omit<AuditLogEntry, 'old' | 'changes'> & {
+type AuditLogSeed = Omit<AuditLogEntry, 'old' | 'changes' | 'event'> & {
   old?: Record<string, unknown> | null;
   changes?: Record<string, unknown> | null;
+  event: AuditEvent;
 };
 
 const API_BASE = 'http://localhost:8000/api/v1';
@@ -166,6 +172,21 @@ const auditEntries: AuditLogSeed[] = [
     request_id: '3d7b9c15-4e8f-4a02-9b61-7c0a5e3f8d24',
     created_at: '2026-07-20T08:00:00.000000Z',
   },
+  // FUC (Task 85): la consulta del Formulario Único registra una entrada
+  // vendor SIN sujeto (FucQueryAuditLogger, event `fuc_consulted`) — alimenta
+  // el filtro de eventos y la columna «Tipo de objeto» con su caso «—».
+  {
+    id: 330,
+    event: 'fuc_consulted',
+    description: 'fuc_consulted',
+    causer_id: 1,
+    subject_type: null,
+    subject_id: null,
+    old: null,
+    changes: { query: '85061547812', matched: true },
+    request_id: 'c1f4a9d2-8b3e-4d7a-9f06-2e5c7b8a1d43',
+    created_at: '2026-12-01T15:30:00.000000Z',
+  },
   ...Array.from({ length: 15 }, (_, i): AuditLogSeed => {
     const id = 400 + i;
     const day = String(1 + (i % 27)).padStart(2, '0');
@@ -175,7 +196,7 @@ const auditEntries: AuditLogSeed[] = [
     // página ejercite filtros y paginación con variedad realista.
     const subject = i % 3 === 0 ? AUDIT_SUBJECT_TYPE_PERSON : i % 3 === 1 ? SUBJECT_TYPE_PENSIONER : SUBJECT_TYPE_RACE;
     const subjectId = subject === AUDIT_SUBJECT_TYPE_PERSON ? 1 + (i % 10) : 1 + (i % 2);
-    const event = (['updated', 'created', 'deleted', 'restored'] as const)[i % 4];
+    const event = (['updated', 'created', 'deleted', 'restored'] as const)[i % 4] ?? 'updated';
     const base: AuditLogSeed = {
       id,
       event,
