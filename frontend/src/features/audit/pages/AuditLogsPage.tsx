@@ -5,7 +5,7 @@ import {
   Download, ChevronDown, ChevronRight, ShieldCheck, X,
 } from 'lucide-react';
 import { usePermiso } from '@/hooks/use-permiso';
-import { useAuditLogs, useAuditSubjectTypes } from '../api/queries';
+import { useAuditCausers, useAuditLogs, useAuditSubjectTypes } from '../api/queries';
 import { useExportAuditLogs } from '../api/mutations';
 import { AUDIT_EVENT_META, AUDIT_EVENTS } from '../event-meta';
 import { formatDateTime } from '@/lib/utils';
@@ -115,6 +115,19 @@ export function AuditLogsPage() {
   // Task 93/D-9303: el vocabulario del filtro subject_type viene del backend
   // (DISTINCT de la bitácora con su volumen) — ya no se escribe el FQCN a mano.
   const { data: subjectTypes } = useAuditSubjectTypes();
+  // Ajuste 2026-12-12: la columna «Autor» muestra el nombre del usuario
+  // (GET /users; si el actor no puede listarlos, cae al ID contractual).
+  const { data: causers } = useAuditCausers();
+  const subjectLabel = (fqcn: string | null | undefined): string | null => {
+    if (!fqcn) return null;
+    return (
+      subjectTypes?.find((s) => s.value === fqcn)?.label ??
+      fqcn.split('\\').pop() ??
+      fqcn
+    );
+  };
+  const causerName = (id: number | null | undefined): string | null =>
+    id == null ? null : (causers?.find((u) => u.id === id)?.name ?? null);
   const canExport = can('audit.export');
 
   const items = data?.data ?? [];
@@ -236,6 +249,7 @@ export function AuditLogsPage() {
               <th className="w-10 px-2 py-3" aria-label="detalle" />
               <th className="text-left px-4 py-3 font-medium">{t('list.columns.date')}</th>
               <th className="text-left px-4 py-3 font-medium">{t('list.columns.event')}</th>
+              <th className="text-left px-4 py-3 font-medium">{t('list.columns.subject_type')}</th>
               <th className="text-left px-4 py-3 font-medium">{t('list.columns.description')}</th>
               <th className="text-left px-4 py-3 font-medium">{t('list.columns.causer')}</th>
               <th className="text-left px-4 py-3 font-medium">{t('list.columns.request_id')}</th>
@@ -244,19 +258,19 @@ export function AuditLogsPage() {
           <tbody className="divide-y divide-border">
             {isLoading ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                   {tc('status.loading')}…
                 </td>
               </tr>
             ) : isError ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-destructive">
+                <td colSpan={7} className="px-4 py-8 text-center text-destructive">
                   {tc('errors.server')}
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                   <p className="font-medium">{t('list.empty')}</p>
                   <p className="text-xs mt-1">{t('list.empty_description')}</p>
                 </td>
@@ -290,9 +304,15 @@ export function AuditLogsPage() {
                           {t(`events.${e.event ?? 'updated'}`)}
                         </span>
                       </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {subjectLabel(e.subject_type) ?? '—'}
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground">{e.description ?? '—'}</td>
-                      <td className="px-4 py-3 font-mono text-xs">
-                        {e.causer_id != null ? `ID ${e.causer_id}` : '—'}
+                      <td
+                        className="px-4 py-3"
+                        title={e.causer_id != null ? `ID ${e.causer_id}` : undefined}
+                      >
+                        {causerName(e.causer_id) ?? (e.causer_id != null ? `ID ${e.causer_id}` : '—')}
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
                         {e.request_id ? e.request_id.slice(0, 8) : '—'}
@@ -300,7 +320,7 @@ export function AuditLogsPage() {
                     </tr>
                     {expanded && (
                       <tr className="bg-muted/30">
-                        <td colSpan={6} className="px-4 py-2">
+                        <td colSpan={7} className="px-4 py-2">
                           <DiffBlock entry={e} t={t} />
                         </td>
                       </tr>

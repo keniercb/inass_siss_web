@@ -20,6 +20,7 @@
     "columns": {
       "date": "Fecha y hora",
       "event": "Evento",
+      "subject_type": "Tipo de objeto",
       "description": "Descripción",
       "causer": "Autor",
       "request_id": "Solicitud"
@@ -31,7 +32,8 @@
     "created": "Creación",
     "updated": "Actualización",
     "deleted": "Eliminación",
-    "restored": "Restauración"
+    "restored": "Restauración",
+    "fuc_consulted": "Consulta FUC"
   },
   "detail": {
     "show": "Ver detalle",
