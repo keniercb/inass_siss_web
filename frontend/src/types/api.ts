@@ -1539,6 +1539,26 @@ export interface paths {
         patch: operations["authUpdateLanguage"];
         trace?: never;
     };
+    "/api/v1/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado del servidor consultable antes del login
+         * @description Task 94 (D-9401..D-9404, requerimiento de usuario 2026-12-12): el cliente consulta si el servidor corre correctamente ANTES del login — sin autenticación, con el envelope RF-API-002. data.status agrega las TRES verificaciones: ok (aplicación + base de datos de negocio + base de datos de auditoría arriba), degraded (la de auditoría abajo — el fail-open D-9110 mantiene la misión viva) y down (la de negocio abajo, 503). data.checks porta los tres booleanos y data.version la versión de la spec (la huella de qué tarea corre el backend). Las verificaciones son SELECT 1 de costo mínimo, cacheadas 5 segundos, sin ningún detalle interno en el cuerpo.
+         */
+        get: operations["healthCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permissions": {
         parameters: {
             query?: never;
@@ -1629,6 +1649,66 @@ export interface paths {
          * @description Actualiza el nombre, la descripción y/o el conjunto completo de permisos (PATCH parcial: lo ausente no cambia; permissions reemplaza el set entero). Los roles institucionales son inmutables (422: sus permisos viven en la matriz, no en la base de datos). El nombre sigue el contrato de slug y la unicidad (422). Requiere roles.manage; la edición y el cambio de concesiones quedan en la bitácora con los valores previos.
          */
         patch: operations["rolesUpdate"];
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Iniciar el alta del segundo factor (TOTP)
+         * @description Task 94 (D-9408): genera el secreto del segundo factor, lo guarda CIFRADO con estado `pending` y responde el URI `otpauth://totp/SGP:{email}?...` — el FRONTEND lo renderiza como QR para la app autenticadora. Re-enrolar invalida el secreto previo; un factor YA activo responde 422 tipado.
+         */
+        post: operations["auth2faEnroll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar el alta verificando un código
+         * @description Task 94 (D-9408/D-9409): verifica un código TOTP contra el secreto `pending` y ACTIVA el factor; responde los DIEZ códigos de recuperación de un solo uso EN CLARO — se muestran una única vez, en la base de datos solo descansan sus hashes cifrados. Un código inválido responde 422 tipado.
+         */
+        post: operations["auth2faActivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar el login de dos pasos con el código
+         * @description Task 94 (D-9407/D-9409/D-9411): el segundo paso del login de dos factores — el `challenge_token` de un solo uso (202 de /auth/login) más el código TOTP (o uno de los códigos de recuperación) abren la sesión: 200 con el token Bearer y el usuario. El reto muere en la primera lectura; un código fallido alimenta el MISMO bloqueo por fuerza bruta del login (LockoutPolicy) y el reuso de un período se rechaza (D-9414). Endpoint PÚBLICO (sin sesión, el molde de /auth/login).
+         */
+        post: operations["auth2faVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/users": {
@@ -1741,6 +1821,26 @@ export interface paths {
          * @description Restablecimiento por el Administrador (RF-SEG-001): la nueva contraseña se valida contra la política, se renueva la línea base de caducidad, se limpia el bloqueo y se revocan TODAS las sesiones de la cuenta. Requiere users.manage; la escritura queda en la bitácora con la contraseña redactada.
          */
         patch: operations["usersResetPassword"];
+        trace?: never;
+    };
+    "/api/v1/users/{id}/2fa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset administrativo del segundo factor
+         * @description Task 94 (D-9410): borra el secreto y los códigos de recuperación del segundo factor (TOTP) y deja la cuenta en `disabled` — la válvula de recuperación cuando el usuario perdió teléfono Y códigos. Queda en la bitácora (la escritura de la fila, ADR-42); si el rol de la cuenta exige el factor (política D-9416), el próximo login lo re-demanda. Requiere users.manage (Administrador) y If-Match.
+         */
+        post: operations["users2faReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/users/{id}/person": {
@@ -4727,6 +4827,53 @@ export interface components {
             permissions?: string[];
             /** @description Cuentas que ostentan el rol (incluye desactivadas: sus pivotes reservan el rol, igual que la guarda de borrado) */
             users_count?: number;
+        };
+        /**
+         * Estado del servidor
+         * @description Task 94 (D-9402): el veredicto del health pre-login — status agrega las TRES verificaciones (ok: todas arriba; degraded: la bitácora caída, el fail-open D-9110 mantiene la misión; down: la base de negocio abajo, 503); checks porta los tres booleanos y version la versión de la spec (la huella de qué tarea corre el backend). Sin ningún detalle interno.
+         */
+        HealthStatus: {
+            /**
+             * @description Task 94: the OpenAPI component schemas of the new Security
+             *     surfaces (the schema-carrier mold: attributes only, no behavior).
+             * @example ok
+             * @enum {string}
+             */
+            status: "ok" | "degraded" | "down";
+            checks: {
+                /** @example true */
+                app: boolean;
+                /**
+                 * @description La conexión de negocio (SELECT 1)
+                 * @example true
+                 */
+                database: boolean;
+                /**
+                 * @description La conexión de auditoría (Task 91/ADR-51)
+                 * @example true
+                 */
+                audit_database: boolean;
+            };
+            /**
+             * @description La versión de la spec servida
+             * @example 1.51.0
+             */
+            version: string;
+        };
+        /**
+         * Alta del segundo factor
+         * @description Task 94 (D-9408): el URI de aprovisionamiento otpauth:// que el FRONTEND renderiza como QR para la app autenticadora; el secreto solo viaja dentro de este URI, en esta única respuesta.
+         */
+        TwoFactorEnrollment: {
+            /** @example otpauth://totp/SGP:admin%40sgp.local?secret=GEZDGNBVGY3TQOJQ&issuer=SGP&algorithm=SHA1&digits=6&period=30 */
+            uri: string;
+        };
+        /**
+         * Activación del segundo factor
+         * @description Task 94 (D-9409): los DIEZ códigos de recuperación de un solo uso EN CLARO — se muestran una única vez; en la base de datos solo descansan sus hashes cifrados.
+         */
+        TwoFactorActivation: {
+            recovery_codes: string[];
         };
         /**
          * Usuario
@@ -10919,6 +11066,39 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    healthCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El servidor corre (ok) o corre degradado (la bitácora caída, D-9110) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["HealthStatus"];
+                    };
+                };
+            };
+            /** @description La base de datos de negocio está abajo (down) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["HealthStatus"];
+                    };
+                };
+            };
+        };
+    };
     permissionsIndex: {
         parameters: {
             query?: never;
@@ -11197,6 +11377,136 @@ export interface operations {
             409: components["responses"]["StaleResource"];
             422: components["responses"]["ValidationError"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    auth2faEnroll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alta iniciada: el URI de aprovisionamiento */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["TwoFactorEnrollment"];
+                    };
+                };
+            };
+            /** @description Token ausente, inválido o revocado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El factor ya está activo (typed errors por campo) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth2faActivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 123456 */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Factor activado con los códigos de recuperación */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["TwoFactorActivation"];
+                    };
+                };
+            };
+            /** @description Token ausente, inválido o revocado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay alta pendiente o el código es inválido (typed errors por campo) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth2faVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 9f86d081884c7d659a2f... */
+                    challenge_token: string;
+                    /** @example 123456 */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión abierta: envelope con token y usuario */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            /** @example 1|9QsTjXxaYl2nW8kJ */
+                            token?: string;
+                            /** @example Bearer */
+                            token_type?: string;
+                            user?: components["schemas"]["User"];
+                        };
+                    };
+                };
+            };
+            /** @description Reto desconocido, expirado o consumido; código inválido; cuenta bloqueada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payload inválido (campos requeridos o con formato incorrecto) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     usersIndex: {
@@ -11557,6 +11867,51 @@ export interface operations {
             409: components["responses"]["StaleResource"];
             422: components["responses"]["ValidationError"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    users2faReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Factor reiniciado: envelope con el usuario refrescado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["User"];
+                    };
+                };
+            };
+            /** @description Cuenta inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description If-Match desactualizado (typed stale) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description If-Match ausente */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     usersLinkPerson: {

@@ -2,11 +2,11 @@
     "openapi": "3.0.0",
     "info": {
         "title": "SGP API",
-        "description": "API del Sistema de Gestión de Pensionados (SGP) del Ministerio de Trabajo. Todos los endpoints viven bajo el prefijo /api/v1. Envelope de respuestas conforme RF-API-002: campo `data` en éxito, `message` para respuestas de un solo mensaje y 422 con errores por campo. Task 88 / Sprint 12 (1.46.0): toda escritura de recurso único exige la cabecera If-Match (409 tipado al desajuste, 428 sin cabecera); los POST con efecto reintegrable aceptan Idempotency-Key opcional; el ámbito territorial de la oficina del usuario oculta (404) las lecturas ajenas y tipa (403) las escrituras; toda respuesta lleva las cabeceras de seguridad y el límite por rol responde 429 con Retry-After. Task 89 (1.47.0): los instrumentos de pago (nuevo requerimiento 2026-11-27) — el vehículo que agrupa pagos del ledger para UNA disposición (pago provisional con ventana / cheque electrónico), la asociación solo en created con el pago→paid y la acumulación del amount, la matriz created→pending|cancelled y pending→paid|expired con la liberación de los pagos al cerrar (provitional|expired según el tipo, amount revertido) y el job de vencimiento diario que expira created Y pending. Task 90 (1.48.0): los guards de eliminación de referencias de expediente (corrección de usuario 2026-11-27) — la persona que figura en un expediente resuelto (aprobado o declarado fallecido) como promovente, presentador, familiar con derecho o tutor responde 422 al DELETE, y la entidad empleadora de cualquier expediente vivo (cualquier estado) también — el expediente jamás queda con su gente tachada. Task 92 (1.49.0): la corrección de la cuantía entera (corrección de usuario 2026-12-10) — la cuantía que el pensionado COBRA nace ENTERA (normalizada por exceso al entero en el nacimiento de la fila, CasePensionerSync en ambas ramas y en nacimiento y refresco de re-aprobación), mientras la vista previa, el congelado, computed_amount y las cuantías asignadas conservan los centavos EXACTOS del motor como evidencia (la doble verdad documentada, D-9208..D-9212). Task 93 (1.50.0): tres correcciones/extensión del usuario (2026-12-11) — la ventana salarial se ANCLA al año ANTERIOR al actual (D-9301: [Y−N, Y−1]; el salario del año en curso queda tolerado y fuera de la exigencia, D-9302), el endpoint GET /audit-logs/subject-types expone los objetos auditados de la bitácora como vocabulario del filtro subject_type (D-9303) y la configuración general gana la VIGENCIA DEL INSTRUMENTO DE PAGO en días (payment_instrument_validity_days, 12.º campo de la versión, D-9304): el pago provisional nace con set_expired_at = fecha actual + vigencia, mientras month_to_expired sigue rigiendo la ventana de cobro del ledger en meses.",
+        "description": "API del Sistema de Gestión de Pensionados (SGP) del Ministerio de Trabajo. Todos los endpoints viven bajo el prefijo /api/v1. Envelope de respuestas conforme RF-API-002: campo `data` en éxito, `message` para respuestas de un solo mensaje y 422 con errores por campo. Task 88 / Sprint 12 (1.46.0): toda escritura de recurso único exige la cabecera If-Match (409 tipado al desajuste, 428 sin cabecera); los POST con efecto reintegrable aceptan Idempotency-Key opcional; el ámbito territorial de la oficina del usuario oculta (404) las lecturas ajenas y tipa (403) las escrituras; toda respuesta lleva las cabeceras de seguridad y el límite por rol responde 429 con Retry-After. Task 89 (1.47.0): los instrumentos de pago (nuevo requerimiento 2026-11-27) — el vehículo que agrupa pagos del ledger para UNA disposición (pago provisional con ventana / cheque electrónico), la asociación solo en created con el pago→paid y la acumulación del amount, la matriz created→pending|cancelled y pending→paid|expired con la liberación de los pagos al cerrar (provitional|expired según el tipo, amount revertido) y el job de vencimiento diario que expira created Y pending. Task 90 (1.48.0): los guards de eliminación de referencias de expediente (corrección de usuario 2026-11-27) — la persona que figura en un expediente resuelto (aprobado o declarado fallecido) como promovente, presentador, familiar con derecho o tutor responde 422 al DELETE, y la entidad empleadora de cualquier expediente vivo (cualquier estado) también — el expediente jamás queda con su gente tachada. Task 92 (1.49.0): la corrección de la cuantía entera (corrección de usuario 2026-12-10) — la cuantía que el pensionado COBRA nace ENTERA (normalizada por exceso al entero en el nacimiento de la fila, CasePensionerSync en ambas ramas y en nacimiento y refresco de re-aprobación), mientras la vista previa, el congelado, computed_amount y las cuantías asignadas conservan los centavos EXACTOS del motor como evidencia (la doble verdad documentada, D-9208..D-9212). Task 93 (1.50.0): tres correcciones/extensión del usuario (2026-12-11) — la ventana salarial se ANCLA al año ANTERIOR al actual (D-9301: [Y−N, Y−1]; el salario del año en curso queda tolerado y fuera de la exigencia, D-9302), el endpoint GET /audit-logs/subject-types expone los objetos auditados de la bitácora como vocabulario del filtro subject_type (D-9303) y la configuración general gana la VIGENCIA DEL INSTRUMENTO DE PAGO en días (payment_instrument_validity_days, 12.º campo de la versión, D-9304): el pago provisional nace con set_expired_at = fecha actual + vigencia, mientras month_to_expired sigue rigiendo la ventana de cobro del ledger en meses. Task 94 (1.51.0): el health PRE-LOGIN (requerimiento de usuario 2026-12-12) — GET /api/v1/health público sin autenticación con el envelope RF-API-002: data.status agrega app/database/audit_database (ok | degraded — la bitácora caída con el fail-open D-9110 — | down = 503), data.checks porta los tres booleanos y data.version la versión de la spec, verificaciones SELECT 1 cacheadas 5 s (D-9401..D-9405) — y el SEGUNDO FACTOR de autenticación TOTP RFC 6238 (D-9406..D-9417): el login con factor activo responde 202 con un challenge_token de un solo uso (5 min) que POST /auth/2fa/verify consume con el código (o un código de recuperación) para abrir la sesión; el alta autogestionada POST /auth/2fa/enroll + /auth/2fa/activate responde el URI otpauth (el QR lo dibuja el frontend) y los DIEZ códigos de recuperación en claro una única vez; la política de obligatoriedad por rol (config security.two_factor.enforce_roles, OFF por defecto) responde 403 two_factor_required; el reset administrativo POST /users/{id}/2fa/reset (users.manage, If-Match) es la válvula de recuperación; los secretos y códigos descansan CIFRADOS y redactados en la bitácora.",
         "contact": {
             "name": "Equipo Backend SGP"
         },
-        "version": "1.50.0"
+        "version": "1.51.0"
     },
     "paths": {
         "/api/v1/agencies": {
@@ -10195,6 +10195,48 @@
                 ]
             }
         },
+        "/api/v1/health": {
+            "get": {
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Estado del servidor consultable antes del login",
+                "description": "Task 94 (D-9401..D-9404, requerimiento de usuario 2026-12-12): el cliente consulta si el servidor corre correctamente ANTES del login — sin autenticación, con el envelope RF-API-002. data.status agrega las TRES verificaciones: ok (aplicación + base de datos de negocio + base de datos de auditoría arriba), degraded (la de auditoría abajo — el fail-open D-9110 mantiene la misión viva) y down (la de negocio abajo, 503). data.checks porta los tres booleanos y data.version la versión de la spec (la huella de qué tarea corre el backend). Las verificaciones son SELECT 1 de costo mínimo, cacheadas 5 segundos, sin ningún detalle interno en el cuerpo.",
+                "operationId": "healthCheck",
+                "responses": {
+                    "200": {
+                        "description": "El servidor corre (ok) o corre degradado (la bitácora caída, D-9110)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/HealthStatus"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "La base de datos de negocio está abajo (down)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/HealthStatus"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/permissions": {
             "get": {
                 "tags": [
@@ -10664,6 +10706,171 @@
                         "sanctumAuth": []
                     }
                 ]
+            }
+        },
+        "/api/v1/auth/2fa/enroll": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Iniciar el alta del segundo factor (TOTP)",
+                "description": "Task 94 (D-9408): genera el secreto del segundo factor, lo guarda CIFRADO con estado `pending` y responde el URI `otpauth://totp/SGP:{email}?...` — el FRONTEND lo renderiza como QR para la app autenticadora. Re-enrolar invalida el secreto previo; un factor YA activo responde 422 tipado.",
+                "operationId": "auth2faEnroll",
+                "responses": {
+                    "200": {
+                        "description": "Alta iniciada: el URI de aprovisionamiento",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TwoFactorEnrollment"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Token ausente, inválido o revocado"
+                    },
+                    "422": {
+                        "description": "El factor ya está activo (typed errors por campo)"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/auth/2fa/activate": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Confirmar el alta verificando un código",
+                "description": "Task 94 (D-9408/D-9409): verifica un código TOTP contra el secreto `pending` y ACTIVA el factor; responde los DIEZ códigos de recuperación de un solo uso EN CLARO — se muestran una única vez, en la base de datos solo descansan sus hashes cifrados. Un código inválido responde 422 tipado.",
+                "operationId": "auth2faActivate",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "code"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Factor activado con los códigos de recuperación",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TwoFactorActivation"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Token ausente, inválido o revocado"
+                    },
+                    "422": {
+                        "description": "No hay alta pendiente o el código es inválido (typed errors por campo)"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/auth/2fa/verify": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Cerrar el login de dos pasos con el código",
+                "description": "Task 94 (D-9407/D-9409/D-9411): el segundo paso del login de dos factores — el `challenge_token` de un solo uso (202 de /auth/login) más el código TOTP (o uno de los códigos de recuperación) abren la sesión: 200 con el token Bearer y el usuario. El reto muere en la primera lectura; un código fallido alimenta el MISMO bloqueo por fuerza bruta del login (LockoutPolicy) y el reuso de un período se rechaza (D-9414). Endpoint PÚBLICO (sin sesión, el molde de /auth/login).",
+                "operationId": "auth2faVerify",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "challenge_token",
+                                    "code"
+                                ],
+                                "properties": {
+                                    "challenge_token": {
+                                        "type": "string",
+                                        "example": "9f86d081884c7d659a2f..."
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Sesión abierta: envelope con token y usuario",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "token": {
+                                                    "type": "string",
+                                                    "example": "1|9QsTjXxaYl2nW8kJ"
+                                                },
+                                                "token_type": {
+                                                    "type": "string",
+                                                    "example": "Bearer"
+                                                },
+                                                "user": {
+                                                    "$ref": "#/components/schemas/User"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Reto desconocido, expirado o consumido; código inválido; cuenta bloqueada"
+                    },
+                    "422": {
+                        "description": "Payload inválido (campos requeridos o con formato incorrecto)"
+                    }
+                }
             }
         },
         "/api/v1/users": {
@@ -11306,6 +11513,58 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctumAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/users/{id}/2fa/reset": {
+            "post": {
+                "tags": [
+                    "Usuarios"
+                ],
+                "summary": "Reset administrativo del segundo factor",
+                "description": "Task 94 (D-9410): borra el secreto y los códigos de recuperación del segundo factor (TOTP) y deja la cuenta en `disabled` — la válvula de recuperación cuando el usuario perdió teléfono Y códigos. Queda en la bitácora (la escritura de la fila, ADR-42); si el rol de la cuenta exige el factor (política D-9416), el próximo login lo re-demanda. Requiere users.manage (Administrador) y If-Match.",
+                "operationId": "users2faReset",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Factor reiniciado: envelope con el usuario refrescado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/User"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Cuenta inexistente"
+                    },
+                    "409": {
+                        "description": "If-Match desactualizado (typed stale)"
+                    },
+                    "428": {
+                        "description": "If-Match ausente"
                     }
                 },
                 "security": [
@@ -17309,6 +17568,90 @@
                 },
                 "type": "object"
             },
+            "HealthStatus": {
+                "title": "Estado del servidor",
+                "description": "Task 94 (D-9402): el veredicto del health pre-login — status agrega las TRES verificaciones (ok: todas arriba; degraded: la bitácora caída, el fail-open D-9110 mantiene la misión; down: la base de negocio abajo, 503); checks porta los tres booleanos y version la versión de la spec (la huella de qué tarea corre el backend). Sin ningún detalle interno.",
+                "required": [
+                    "status",
+                    "checks",
+                    "version"
+                ],
+                "properties": {
+                    "status": {
+                        "description": "Task 94: the OpenAPI component schemas of the new Security\nsurfaces (the schema-carrier mold: attributes only, no behavior).",
+                        "type": "string",
+                        "example": "ok",
+                        "enum": [
+                            "ok",
+                            "degraded",
+                            "down"
+                        ]
+                    },
+                    "checks": {
+                        "required": [
+                            "app",
+                            "database",
+                            "audit_database"
+                        ],
+                        "properties": {
+                            "app": {
+                                "type": "boolean",
+                                "example": true
+                            },
+                            "database": {
+                                "description": "La conexión de negocio (SELECT 1)",
+                                "type": "boolean",
+                                "example": true
+                            },
+                            "audit_database": {
+                                "description": "La conexión de auditoría (Task 91/ADR-51)",
+                                "type": "boolean",
+                                "example": true
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "version": {
+                        "description": "La versión de la spec servida",
+                        "type": "string",
+                        "example": "1.51.0"
+                    }
+                },
+                "type": "object"
+            },
+            "TwoFactorEnrollment": {
+                "title": "Alta del segundo factor",
+                "description": "Task 94 (D-9408): el URI de aprovisionamiento otpauth:// que el FRONTEND renderiza como QR para la app autenticadora; el secreto solo viaja dentro de este URI, en esta única respuesta.",
+                "required": [
+                    "uri"
+                ],
+                "properties": {
+                    "uri": {
+                        "type": "string",
+                        "example": "otpauth://totp/SGP:admin%40sgp.local?secret=GEZDGNBVGY3TQOJQ&issuer=SGP&algorithm=SHA1&digits=6&period=30"
+                    }
+                },
+                "type": "object"
+            },
+            "TwoFactorActivation": {
+                "title": "Activación del segundo factor",
+                "description": "Task 94 (D-9409): los DIEZ códigos de recuperación de un solo uso EN CLARO — se muestran una única vez; en la base de datos solo descansan sus hashes cifrados.",
+                "required": [
+                    "recovery_codes"
+                ],
+                "properties": {
+                    "recovery_codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "example": "K7M2-9QXZ"
+                        },
+                        "maxItems": 10,
+                        "minItems": 10
+                    }
+                },
+                "type": "object"
+            },
             "User": {
                 "title": "Usuario",
                 "description": "Cuenta del sistema SGP con roles, permisos efectivos, persona vinculada y el estado de seguridad derivado de la sesión (bloqueo, política de contraseñas, RF-SEG-001).",
@@ -17990,7 +18333,11 @@
     "tags": [
         {
             "name": "Auth",
-            "description": "Autenticación y sesión (RF-SEG-001)"
+            "description": "Autenticación y sesión (RF-SEG-001); el segundo factor TOTP del Task 94 (D-9406..D-9417)"
+        },
+        {
+            "name": "Health",
+            "description": "Estado del servidor consultable antes del login (Task 94, D-9401..D-9405)"
         },
         {
             "name": "Catalogs",

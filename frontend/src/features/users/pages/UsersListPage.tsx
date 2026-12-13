@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Search, Plus, Edit, Trash2, Lock, Unlock, RotateCcw, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Lock, Unlock, RotateCcw, KeyRound, Eye, EyeOff, ShieldOff } from 'lucide-react';
 import { usePermiso } from '@/hooks/use-permiso';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useUsers } from '../api/queries';
-import { useDeleteUser, useRestoreUser, useUnlockUser, useResetPassword } from '../api/mutations';
+import { useDeleteUser, useRestoreUser, useUnlockUser, useResetPassword, useResetUser2fa } from '../api/mutations';
 import { ROLE_LABELS } from '../schemas/user.schema';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -24,6 +24,7 @@ export function UsersListPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editUser, setEditUser] = useState<User | null>(null);
   const [deleteUser, setDeleteUser] = useState<User | null>(null);
+  const [reset2faUser, setReset2faUser] = useState<User | null>(null);
   const [resetPasswordUser, setResetPasswordUser] = useState<User | null>(null);
   const [resetPassword, setResetPassword] = useState('');
   const [showResetPassword, setShowResetPassword] = useState(false);
@@ -46,6 +47,7 @@ export function UsersListPage() {
   const restoreMutation = useRestoreUser();
   const unlockMutation = useUnlockUser();
   const resetPwdMutation = useResetPassword();
+  const reset2faMutation = useResetUser2fa();
   const canManage = can('users.manage');
   const items = data?.data ?? [];
   const meta = data?.meta;
@@ -103,6 +105,8 @@ export function UsersListPage() {
                       {u.status === 'active' && !u.locked && <button onClick={() => { setEditUser(u); setFormOpen(true); }} className="p-1.5 rounded hover:bg-muted" title={tc('actions.edit')}><Edit className="w-4 h-4" /></button>}
                       {u.locked && <button onClick={() => unlockMutation.mutate(u)} className="p-1.5 rounded hover:bg-muted text-primary" title={t('unlock.title')}><Unlock className="w-4 h-4" /></button>}
                       <button onClick={() => setResetPasswordUser(u)} className="p-1.5 rounded hover:bg-muted text-primary" title={t('reset_password.title')}><KeyRound className="w-4 h-4" /></button>
+                      {/* Task 94/D-9410: válvula de recuperación del segundo factor */}
+                      <button onClick={() => setReset2faUser(u)} className="p-1.5 rounded hover:bg-muted text-primary" title={t('reset_2fa.title')}><ShieldOff className="w-4 h-4" /></button>
                       {u.status === 'active' && <button onClick={() => setDeleteUser(u)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive" title={tc('actions.deactivate')}><Trash2 className="w-4 h-4" /></button>}
                       {u.status === 'inactive' && <button onClick={() => restoreMutation.mutate(u)} className="p-1.5 rounded hover:bg-muted text-success" title={t('restore.title')}><RotateCcw className="w-4 h-4" /></button>}
                     </div>
@@ -119,6 +123,11 @@ export function UsersListPage() {
       {deleteUser && (
         <Dialog open onClose={() => setDeleteUser(null)} title={t('delete.title')} size="sm">
           <div className="space-y-4"><p className="text-sm">{t('delete.confirm')}</p><div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDeleteUser(null)}>{tc('actions.cancel')}</Button><Button type="button" variant="destructive" onClick={async () => { try { await deleteMutation.mutateAsync(deleteUser); } catch { /* error handled by mutation.onError */ } setDeleteUser(null); }} disabled={deleteMutation.isPending}>{deleteMutation.isPending ? tc('status.loading') + '…' : t('delete.confirm_button')}</Button></div></div>
+        </Dialog>
+      )}
+      {reset2faUser && (
+        <Dialog open onClose={() => setReset2faUser(null)} title={t('reset_2fa.title')} description={`${t('reset_password.for_user')}: ${reset2faUser.name}`} size="sm">
+          <div className="space-y-4"><p className="text-sm">{t('reset_2fa.confirm')}</p><div className="flex items-center justify-end gap-2"><Button type="button" variant="outline" onClick={() => setReset2faUser(null)}>{tc('actions.cancel')}</Button><Button type="button" variant="destructive" onClick={async () => { try { await reset2faMutation.mutateAsync(reset2faUser); } catch { /* error handled by mutation.onError */ } setReset2faUser(null); }} disabled={reset2faMutation.isPending}>{reset2faMutation.isPending ? tc('status.loading') + '…' : t('reset_2fa.confirm_button')}</Button></div></div>
         </Dialog>
       )}
       {resetPasswordUser && (

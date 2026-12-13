@@ -75,7 +75,9 @@ describe('PensionCasesListPage — filtros según contrato y exportación', () =
     expect(listRequest.params.get('search')).toBeNull();
   });
 
-  it('envía number y el rango de la fecha de solicitud', async () => {
+  // Obs-6: la escritura + debounce 300ms + MSW puede superar los 5s por
+  // defecto cuando la suite corre en paralelo — se estabiliza a 10s.
+  it('envía number y el rango de la fecha de solicitud', { timeout: 10_000 }, async () => {
     const user = userEvent.setup();
     const listRequest = captureListRequest();
     render(<TestWrapper />);

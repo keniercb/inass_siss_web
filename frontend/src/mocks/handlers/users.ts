@@ -62,6 +62,20 @@ export const usersHandlers = [
     if (!u) return HttpResponse.json({ message: 'No encontrado.' }, { status: 404 });
     return HttpResponse.json({ data: u });
   }),
+  // POST /users/{id}/2fa/reset (Task 94/D-9410) — reset administrativo del
+  // segundo factor: exige If-Match (428 sin cabecera, como el backend) y
+  // responde el usuario refrescado con updated_at nuevo.
+  http.post(`${API_BASE}/users/:id/2fa/reset`, ({ request, params }) => {
+    if (!request.headers.get('If-Match')) {
+      return HttpResponse.json({ message: 'Falta la cabecera If-Match.' }, { status: 428 });
+    }
+    const id = parseInt(params.id as string, 10);
+    const u = users.get(id);
+    if (!u) return HttpResponse.json({ message: 'No encontrado.' }, { status: 404 });
+    const updated = { ...u, updated_at: new Date().toISOString() } as User;
+    users.set(id, updated);
+    return HttpResponse.json({ data: updated });
+  }),
   // PATCH /users/{id}
   http.patch(`${API_BASE}/users/:id`, async ({ request, params }) => {
     const id = parseInt(params.id as string, 10); const u = users.get(id);

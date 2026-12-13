@@ -3,9 +3,12 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http as mswHttp, HttpResponse } from 'msw';
 import { LoginPage } from './LoginPage';
 import { useAuthStore } from '@/store/auth-store';
 import { resetRateLimitState } from '@/mocks/handlers/auth';
+import { server } from '@/mocks/server';
+import { ToastContainer } from '@/components/ui/Toast';
 import { http } from '@/lib/http';
 
 // Wrapper para el router + query client
@@ -16,6 +19,8 @@ function TestWrapper({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>{children}</MemoryRouter>
+      {/* Los toasts del 2FA (401 del verify) se verifican en los tests */}
+      <ToastContainer />
     </QueryClientProvider>
   );
 }
@@ -167,6 +172,148 @@ describe('LoginPage', () => {
       });
 
       postSpy.mockRestore();
+    });
+  });
+
+  describe('login en dos pasos y salud (Task 94)', () => {
+    it('un 202 del login muestra el paso del código y verify abre la sesión', async () => {
+      server.use(
+        mswHttp.post('*/api/v1/auth/login', () =>
+          HttpResponse.json({ data: { challenge_token: 'demo-2fa-challenge' } }, { status: 202 }),
+        ),
+        mswHttp.post('*/api/v1/auth/2fa/verify', () =>
+          HttpResponse.json({
+            data: {
+              token: 'tok-2fa',
+              token_type: 'Bearer',
+              user: { id: 1, name: 'SGP Demo Admin', email: 'admin@sgp.local', roles: ['admin'], permissions: [] },
+            },
+          }),
+        ),
+      );
+
+      const user = userEvent.setup();
+      render(
+        <TestWrapper>
+          <LoginPage />
+        </TestWrapper>,
+      );
+
+      await user.type(screen.getByLabelText(/Correo electrónico/i), 'admin@sgp.local');
+      await user.type(screen.getByLabelText(/Contraseña/i), 'password');
+      await user.click(screen.getByRole('button', { name: /Iniciar sesión/i }));
+
+      // Paso 2: pide el código y ya no muestra el formulario de credenciales
+      expect(
+        await screen.findByRole('heading', { name: /Verificación en dos pasos/i }),
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Correo electrónico/i)).not.toBeInTheDocument();
+
+      await user.type(screen.getByLabelText(/Código/i), '123456');
+      await user.click(screen.getByRole('button', { name: /Verificar código/i }));
+
+      // La sesión se abre con el token del segundo paso
+      await waitFor(() => {
+        expect(useAuthStore.getState().isAuthenticated).toBe(true);
+        expect(useAuthStore.getState().token).toBe('tok-2fa');
+      });
+    });
+
+    it('un verify 401 muestra el error del backend y persiste el paso del código', async () => {
+      server.use(
+        mswHttp.post('*/api/v1/auth/login', () =>
+          HttpResponse.json({ data: { challenge_token: 'demo-2fa-challenge' } }, { status: 202 }),
+        ),
+        mswHttp.post('*/api/v1/auth/2fa/verify', () =>
+          HttpResponse.json(
+            { message: 'Reto desconocido, expirado o código inválido.' },
+            { status: 401 },
+          ),
+        ),
+      );
+
+      const user = userEvent.setup();
+      render(
+        <TestWrapper>
+          <LoginPage />
+        </TestWrapper>,
+      );
+
+      await user.type(screen.getByLabelText(/Correo electrónico/i), 'admin@sgp.local');
+      await user.type(screen.getByLabelText(/Contraseña/i), 'password');
+      await user.click(screen.getByRole('button', { name: /Iniciar sesión/i }));
+      expect(
+        await screen.findByRole('heading', { name: /Verificación en dos pasos/i }),
+      ).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText(/Código/i), '000000');
+      await user.click(screen.getByRole('button', { name: /Verificar código/i }));
+
+      expect(await screen.findByText(/Reto desconocido/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Código/i)).toBeInTheDocument();
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+
+    it('muestra el banner de degradado cuando la bitácora está caída', async () => {
+      server.use(
+        mswHttp.get('*/api/v1/health', () =>
+          HttpResponse.json({
+            data: {
+              status: 'degraded',
+              checks: { app: true, business_db: true, audit_db: false },
+              version: '1.51.0',
+            },
+          }),
+        ),
+      );
+
+      render(
+        <TestWrapper>
+          <LoginPage />
+        </TestWrapper>,
+      );
+
+      expect(await screen.findByText(/bitácora de auditoría está caída/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Correo electrónico/i)).toBeInTheDocument();
+    });
+
+    it('muestra el banner de caída con el 503', async () => {
+      server.use(
+        mswHttp.get('*/api/v1/health', () =>
+          HttpResponse.json(
+            {
+              data: {
+                status: 'down',
+                checks: { app: true, business_db: false, audit_db: true },
+                version: '1.51.0',
+              },
+            },
+            { status: 503 },
+          ),
+        ),
+      );
+
+      render(
+        <TestWrapper>
+          <LoginPage />
+        </TestWrapper>,
+      );
+
+      expect(await screen.findByText(/El servidor no está disponible/i)).toBeInTheDocument();
+    });
+
+    it('sin banner cuando el servidor está ok', async () => {
+      render(
+        <TestWrapper>
+          <LoginPage />
+        </TestWrapper>,
+      );
+
+      expect(screen.getByLabelText(/Correo electrónico/i)).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByText(/bitácora de auditoría está caída/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/El servidor no está disponible/i)).not.toBeInTheDocument();
+      });
     });
   });
 });
