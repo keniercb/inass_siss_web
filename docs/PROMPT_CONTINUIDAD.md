@@ -173,11 +173,13 @@ Los tres placeholders de `PersonDetailPage` (Expedientes «FE-S5», Pensionado �
 
 ## 3. Estado actual
 
-**Rama activa**: `feat/task-94-2fa-health`
-**Spec OpenAPI consumida**: 1.51.0
+**Rama activa**: `feat/task-95-sesiones`
+**Spec OpenAPI consumida**: 1.53.0
 **Último commit**: ver `git log --oneline -3`
 
 ### Tareas completadas
+- Task 95/96 (spec 1.53.0): sesiones activas — (1) «Sesiones activas» en /perfil: `useMySessions` (GET /auth/sessions) con dispositivo/IP/inicio/último uso/expira, badge «Esta sesión» y cierre por fila (`useCloseMySession`, **sin If-Match** D-9511); cerrar la ACTUAL equivale al logout (store limpio + /login?expired=1). (2) Triage administrativo: modal «Sesiones activas» en UsersListPage (`users.manage`) — `useUserSessions` + «Patear» (`useKickUserSession`, DELETE /users/{id}/sessions/{sessionId}, sin If-Match). (3) Bitácora: enum `event` anclado en la spec 1.53.0 con `fuc_consulted` y `session_closed` (badge badge-info, filtro, i18n ×3), `AuditLogEntry.session_id` visible como «· ses #n» en la celda Solicitud y semillas del mock con sesión + entrada session_closed (subject Usuario). (4) Task 96 (adyacencia de tramos): cero código frontend (solo descripciones del contrato; el mock nunca validó solape). ⚠️ La laguna del 202 del login persiste (login sigue documentando solo 200/401/422)
+- Task 94 (spec 1.51.0):
 - Task 94 (spec 1.51.0): 2FA TOTP + Health — (1) Login en dos pasos: LoginPage maneja el **202** con `challenge_token` → paso 2 (código TOTP o de recuperación) → `POST /auth/2fa/verify` abre la sesión; un 401 muestra el mensaje del backend y persiste el paso. ⚠️ Laguna contractual: la spec NO documenta el 202 del login (solo lo referencia verify) — implementado defensivo, pendiente de anclaje en ApiDocsTest por el backend. (2) Banners de salud pre-login: `useHealth` (GET /health público; `degraded` = bitácora caída D-9110, 503 = down). (3) Alta self-service: nueva página **/perfil** (cierra el enlace roto del menú de usuario) con `TwoFactorSection` — enroll → **QR** del uri otpauth (dep `qrcode`, SVG sin canvas y sin dangerouslySetInnerHTML) → activate → 10 códigos de recuperación con copia/descarga, una sola vez. (4) Reset administrativo en UsersListPage (`users.manage`) con If-Match → `useResetUser2fa`. Mocks: health+2fa en auth.ts, reset con guardia 428 en users.ts. Deps: +`qrcode`/`@types/qrcode`. Tests +7 (LoginPage ×5, TwoFactorSection) y estabilización Obs-6 (timeout 10s en los 2 tests flaky de pension-cases)
 - Ajustes de la Auditoría (2026-12-12):
 - Ajustes de la Auditoría (2026-12-12): el filtro de eventos incluye `fuc_consulted` (literal real del FucQueryAuditLogger del módulo CitizenFuc — entrada vendor SIN sujeto; badge `badge-info`, i18n ×3, semilla en el mock con su caso «—» en Tipo de objeto); la columna «Autor» muestra el NOMBRE del usuario (`useAuditCausers` → GET /users per_page=200, fallback «ID n» si el actor no puede listar usuarios; ID como tooltip) y se añade la columna «Tipo de objeto» con el label del vocabulario de subject-types (fallback basename del FQCN). Rama `feat/audit-autor-nombre-tipo-objeto`

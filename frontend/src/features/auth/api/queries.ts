@@ -4,6 +4,7 @@ import { http } from '@/lib/http';
 import type { components } from '@/types/api';
 
 type HealthStatus = components['schemas']['HealthStatus'];
+type SessionEntry = components['schemas']['SessionEntry'];
 
 /**
  * GET /health — estado del servidor consultable ANTES del login
@@ -39,4 +40,21 @@ export function useHealth() {
   });
 }
 
-export type { HealthStatus };
+/**
+ * GET /auth/sessions — sesiones ACTIVAS de la cuenta autenticada
+ * (Task 95/D-9508): filas vivas de personal_access_tokens, la más reciente
+ * primero, con `current` marcando la sesión de ESTE request y el origen
+ * estampado al nacer (null en filas legadas, D-9514).
+ */
+export function useMySessions() {
+  return useQuery({
+    queryKey: ['auth', 'sessions'],
+    queryFn: async () => {
+      const response = await http.get<{ data: SessionEntry[] }>('/auth/sessions');
+      return response.data.data;
+    },
+    staleTime: 10_000,
+  });
+}
+
+export type { HealthStatus, SessionEntry };

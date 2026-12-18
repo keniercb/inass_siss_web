@@ -3,6 +3,7 @@ import { http } from '@/lib/http';
 import type { components } from '@/types/api';
 
 type User = components['schemas']['User'];
+type SessionEntry = components['schemas']['SessionEntry'];
 
 interface ApiResponse<T> { data: T; }
 interface PaginatedResponse<T> {
@@ -40,5 +41,25 @@ export function useUser(id?: number | string) {
     },
     enabled: !!id,
     staleTime: 60_000,
+  });
+}
+
+/**
+ * GET /users/{id}/sessions — sesiones ACTIVAS de una cuenta, vista
+ * administrativa (Task 95/D-9508/D-9516, permiso `users.manage`): el triage
+ * de la cuenta comprometida. `current` nunca aplica en este listado (solo
+ * existe en el propio).
+ */
+export function useUserSessions(id: number | string, enabled = true) {
+  return useQuery({
+    queryKey: ['users', 'sessions', String(id)],
+    queryFn: async () => {
+      const response = await http.get<{ data: SessionEntry[] }>(
+        `/users/${id}/sessions`,
+      );
+      return response.data.data;
+    },
+    enabled,
+    staleTime: 10_000,
   });
 }

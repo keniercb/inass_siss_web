@@ -81,5 +81,20 @@
     "confirm_button": "Reset",
     "success": "Second factor reset successfully",
     "error": "An error occurred while resetting the second factor"
+  },
+  "sessions_admin": {
+    "title": "Active sessions",
+    "for_user": "Account",
+    "device": "Device",
+    "started": "Started",
+    "last_used": "Last used",
+    "expires": "Expires",
+    "kick": "Kick",
+    "kick_title": "Kick session",
+    "kick_confirm": "This user's session will be closed. If it was a compromised session, access is now cut off.",
+    "confirm_button": "Kick",
+    "success": "Session closed successfully",
+    "error": "An error occurred while closing the session",
+    "empty": "No active sessions"
   }
 }

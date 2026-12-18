@@ -82,5 +82,20 @@
     "confirm_button": "Reiniciar",
     "success": "Segundo factor reiniciado correctamente",
     "error": "Ocurrió un error al reiniciar el segundo factor"
+  },
+  "sessions_admin": {
+    "title": "Sesiones activas",
+    "for_user": "Cuenta",
+    "device": "Dispositivo",
+    "started": "Iniciada",
+    "last_used": "Último uso",
+    "expires": "Expira",
+    "kick": "Patear",
+    "kick_title": "Patear sesión",
+    "kick_confirm": "Se cerrará esta sesión del usuario. Si era una sesión comprometida, el acceso queda cortado.",
+    "confirm_button": "Patear",
+    "success": "Sesión cerrada correctamente",
+    "error": "Ocurrió un error al cerrar la sesión",
+    "empty": "Sin sesiones activas"
   }
 }

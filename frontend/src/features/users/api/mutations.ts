@@ -156,3 +156,34 @@ export function useResetUser2fa() {
     },
   });
 }
+
+/**
+ * DELETE /users/{id}/sessions/{sessionId} — patear UNA sesión ajena
+ * (Task 95/D-9508/D-9516, permiso `users.manage`): el incidente de la cuenta
+ * comprometida se resuelve sin recurrir al reset de contraseña. Sin If-Match
+ * (D-9511); queda en la bitácora como `session_closed` (reason=admin_revoked,
+ * causer=el Administrador). La sesión ajena o muerta responde 404
+ * indistinguible.
+ */
+export function useKickUserSession() {
+  const qc = useQueryClient();
+  const { t } = useTranslation('users');
+  const toast = useToast();
+  const { toastApiError } = useApiError();
+
+  return useMutation({
+    mutationFn: async ({ userId, sessionId }: { userId: number | string; sessionId: number }) => {
+      const r = await http.delete<{ message: string }>(
+        `/users/${userId}/sessions/${sessionId}`,
+      );
+      return r.data;
+    },
+    onSuccess: (_data, { userId }) => {
+      qc.invalidateQueries({ queryKey: ['users', 'sessions', String(userId)] });
+      toast.success(t('sessions_admin.success'));
+    },
+    onError: (err: unknown) => {
+      toastApiError(err, { title: t('sessions_admin.error') });
+    },
+  });
+}
