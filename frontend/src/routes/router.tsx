@@ -5,6 +5,7 @@ import { ProtectedRoute } from './ProtectedRoute';
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { SessionsAdminPage } from '@/features/users/pages/SessionsAdminPage';
 import { ModulePlaceholder } from '@/pages/ModulePlaceholder';
 import { NotFound } from '@/pages/NotFound';
 import { CatalogIndexPage } from '@/features/catalogs/pages/CatalogIndexPage';
@@ -120,6 +121,17 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute permiso="users.view">
             <UsersListPage />
+          </ProtectedRoute>
+        ),
+      },
+      // Task 95/D-9516: administración de sesiones por cuenta (triage de la
+      // cuenta comprometida) — el contrato 1.53.0 no expone listado global
+      // de servidor, la administración agrega por cuenta.
+      {
+        path: 'sesiones',
+        element: (
+          <ProtectedRoute permiso="users.manage">
+            <SessionsAdminPage />
           </ProtectedRoute>
         ),
       },

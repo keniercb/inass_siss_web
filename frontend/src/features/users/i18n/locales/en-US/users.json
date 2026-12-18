@@ -95,6 +95,14 @@
     "confirm_button": "Kick",
     "success": "Session closed successfully",
     "error": "An error occurred while closing the session",
-    "empty": "No active sessions"
+    "empty": "No active sessions",
+    "page_title": "Session administration",
+    "page_description": "Search an account and manage its active sessions: verify the origin and kick the compromised session.",
+    "search_placeholder": "Search account by name or email…",
+    "search_empty": "No accounts match the search",
+    "account": "Account",
+    "roles": "Roles",
+    "open": "View sessions",
+    "no_permission": "You do not have permission to administer sessions."
   }
 }

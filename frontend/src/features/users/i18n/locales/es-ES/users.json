@@ -96,6 +96,14 @@
     "confirm_button": "Patear",
     "success": "Sesión cerrada correctamente",
     "error": "Ocurrió un error al cerrar la sesión",
-    "empty": "Sin sesiones activas"
+    "empty": "Sin sesiones activas",
+    "page_title": "Administración de sesiones",
+    "page_description": "Busca una cuenta y administra sus sesiones activas: verifica el origen y patea la sesión comprometida.",
+    "search_placeholder": "Buscar cuenta por nombre o correo…",
+    "search_empty": "Sin cuentas que coincidan con la búsqueda",
+    "account": "Cuenta",
+    "roles": "Roles",
+    "open": "Ver sesiones",
+    "no_permission": "No tiene permiso para administrar sesiones."
   }
 }

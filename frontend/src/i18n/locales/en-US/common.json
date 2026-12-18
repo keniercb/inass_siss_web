@@ -45,7 +45,8 @@
     "settings_disability": "Pension rules",
     "security": "Security",
     "users": "Users",
-    "roles": "Roles & permissions"
+    "roles": "Roles & permissions",
+    "sessions": "Sessions"
   },
   "actions": {
     "save": "Save",
