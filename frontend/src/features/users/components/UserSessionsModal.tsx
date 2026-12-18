@@ -4,7 +4,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { formatDateTime } from '@/lib/utils';
 import type { components } from '@/types/api';
-import { useKickUserSession } from '../api/mutations';
+import { useCloseUserSession } from '../api/mutations';
 import { useUserSessions } from '../api/queries';
 
 type SessionEntry = components['schemas']['SessionEntry'];
@@ -14,45 +14,45 @@ type User = components['schemas']['User'];
  * Modal administrativo «Sesiones activas» de una cuenta
  * (Task 95/D-9508/D-9516, permiso `users.manage`): el triage de la cuenta
  * comprometida — ver origen, inicio y último uso de cada sesión viva y
- * PATEAR la comprometida sin recurrir al reset de contraseña. `current`
+ * CERRAR la comprometida sin recurrir al reset de contraseña. `current`
  * nunca aplica aquí (solo existe en el listado propio).
  */
 export function UserSessionsModal({ user, onClose }: { user: User; onClose: () => void }) {
   const { t } = useTranslation('users');
   const { t: tc } = useTranslation('common');
   const { data: sessions, isLoading } = useUserSessions(user.id!, true);
-  const kickMutation = useKickUserSession();
-  const [kicking, setKicking] = useState<SessionEntry | null>(null);
+  const closeMutation = useCloseUserSession();
+  const [closing, setClosing] = useState<SessionEntry | null>(null);
 
   const rows = sessions ?? [];
 
-  const confirmKick = async () => {
-    if (!kicking || !user.id) return;
+  const confirmClose = async () => {
+    if (!closing || !user.id) return;
     try {
-      await kickMutation.mutateAsync({ userId: user.id, sessionId: kicking.id });
+      await closeMutation.mutateAsync({ userId: user.id, sessionId: closing.id });
     } catch {
       // el toast lo maneja la mutación
     }
-    setKicking(null);
+    setClosing(null);
   };
 
   return (
     <Dialog open onClose={onClose} title={t('sessions_admin.title')} description={`${t('sessions_admin.for_user')}: ${user.name}`} size="lg">
-      {kicking ? (
+      {closing ? (
         <div className="space-y-4">
-          <p className="text-sm">{t('sessions_admin.kick_confirm')}</p>
-          <p className="text-xs text-muted-foreground font-mono break-all">{kicking.origin_device ?? '—'}</p>
+          <p className="text-sm">{t('sessions_admin.close_confirm')}</p>
+          <p className="text-xs text-muted-foreground font-mono break-all">{closing.origin_device ?? '—'}</p>
           <div className="flex items-center justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setKicking(null)}>
+            <Button type="button" variant="outline" onClick={() => setClosing(null)}>
               {tc('actions.cancel')}
             </Button>
             <Button
               type="button"
               variant="destructive"
-              onClick={() => void confirmKick()}
-              disabled={kickMutation.isPending}
+              onClick={() => void confirmClose()}
+              disabled={closeMutation.isPending}
             >
-              {kickMutation.isPending ? tc('status.loading') + '…' : t('sessions_admin.confirm_button')}
+              {closeMutation.isPending ? tc('status.loading') + '…' : t('sessions_admin.close_session')}
             </Button>
           </div>
         </div>
@@ -94,10 +94,10 @@ export function UserSessionsModal({ user, onClose }: { user: User; onClose: () =
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={kickMutation.isPending}
-                      onClick={() => setKicking(s)}
+                      disabled={closeMutation.isPending}
+                      onClick={() => setClosing(s)}
                     >
-                      {t('sessions_admin.kick')}
+                      {t('sessions_admin.close_session')}
                     </Button>
                   </td>
                 </tr>

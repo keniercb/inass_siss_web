@@ -108,7 +108,7 @@ export const usersHandlers = [
       ],
     });
   }),
-  // DELETE /users/{id}/sessions/{sessionId} (Task 95/D-9516) — patear UNA
+  // DELETE /users/{id}/sessions/{sessionId} (Task 95/D-9516) — cerrar UNA
   // sesión ajena: 404 indistinguible y sin If-Match (D-9511)
   http.delete(`${API_BASE}/users/:id/sessions/:sessionId`, ({ params }) => {
     const id = parseInt(params.id as string, 10);

@@ -20,6 +20,7 @@ import {
   Lock,
   CreditCard,
   Wallet,
+  MonitorSmartphone,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -157,6 +158,8 @@ export const sidebarConfig: SidebarItem[] = [
     children: [
       { label: 'nav.users', path: '/usuarios', icon: UserCog, permiso: 'users.view' },
       { label: 'nav.roles', path: '/roles', icon: KeyRound, permiso: 'roles.view' },
+      // Task 95/D-9516: triage de sesiones activas por cuenta
+      { label: 'nav.sessions', path: '/sesiones', icon: MonitorSmartphone, permiso: 'users.manage' },
     ],
   },
 ];
