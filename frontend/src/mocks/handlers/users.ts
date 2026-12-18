@@ -76,6 +76,47 @@ export const usersHandlers = [
     users.set(id, updated);
     return HttpResponse.json({ data: updated });
   }),
+  // GET /users/{id}/sessions (Task 95/D-9516) — triage administrativo:
+  // sesiones vivas de la cuenta, `current` nunca aplica en este listado
+  http.get(`${API_BASE}/users/:id/sessions`, ({ params }) => {
+    const id = parseInt(params.id as string, 10);
+    if (!users.has(id)) {
+      return HttpResponse.json({ message: 'No encontrado.' }, { status: 404 });
+    }
+    return HttpResponse.json({
+      data: [
+        {
+          id: 12,
+          started_at: '2026-12-15T08:30:00.000000Z',
+          last_used_at: '2026-12-16T09:45:00.000000Z',
+          expires_at: null,
+          vigente: true,
+          current: false,
+          origin_ip: '10.20.30.41',
+          origin_device: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0',
+        },
+        {
+          id: 9,
+          started_at: '2026-12-10T16:00:00.000000Z',
+          last_used_at: null,
+          expires_at: '2027-01-09T16:00:00.000000Z',
+          vigente: true,
+          current: false,
+          origin_ip: null,
+          origin_device: null,
+        },
+      ],
+    });
+  }),
+  // DELETE /users/{id}/sessions/{sessionId} (Task 95/D-9516) — patear UNA
+  // sesión ajena: 404 indistinguible y sin If-Match (D-9511)
+  http.delete(`${API_BASE}/users/:id/sessions/:sessionId`, ({ params }) => {
+    const id = parseInt(params.id as string, 10);
+    if (!users.has(id)) {
+      return HttpResponse.json({ message: 'Cuenta o sesión inexistente.' }, { status: 404 });
+    }
+    return HttpResponse.json({ message: 'Sesión cerrada.' });
+  }),
   // PATCH /users/{id}
   http.patch(`${API_BASE}/users/:id`, async ({ request, params }) => {
     const id = parseInt(params.id as string, 10); const u = users.get(id);

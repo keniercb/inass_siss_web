@@ -95,3 +95,33 @@ export function useTwoFactorActivate() {
     },
   });
 }
+
+/**
+ * DELETE /auth/sessions/{sessionId} — cerrar UNA sesión propia
+ * (Task 95/D-9508): la ajena o muerta responde 404 indistinguible y cerrar la
+ * ACTUAL equivale al logout (el componente decide). Sin If-Match: la fila se
+ * auto-muta con cada uso (D-9511). El cierre queda en la bitácora como
+ * `session_closed` (reason=self_revoked).
+ */
+export function useCloseMySession() {
+  const qc = useQueryClient();
+  const { t } = useTranslation('auth');
+  const toast = useToast();
+  const { toastApiError } = useApiError();
+
+  return useMutation({
+    mutationFn: async (sessionId: number) => {
+      const r = await http.delete<{ message: string }>(
+        `/auth/sessions/${sessionId}`,
+      );
+      return r.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['auth', 'sessions'] });
+      toast.success(t('sessions.success'));
+    },
+    onError: (err: unknown) => {
+      toastApiError(err, { title: t('sessions.error') });
+    },
+  });
+}

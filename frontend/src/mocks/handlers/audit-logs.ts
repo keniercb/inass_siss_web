@@ -9,10 +9,8 @@ type AuditLogEntry = components['schemas']['AuditLogEntry'];
  * Variante de siembra del AuditLogEntry: el contrato tipa old/changes como
  * objetos libres y openapi-typescript los genera como Record<string, never>,
  * que no acepta literales con valores — el diff de siembra usa unknown.
- * El enum `event` de la spec (1.50.0) todavía lista solo los 4 literales
- * RF-AUD-001, pero la bitácora real ya lleva `fuc_consulted` (el
- * FucQueryAuditLogger del módulo CitizenFuc) — la semilla usa el union
- * ampliado del frontend hasta que la spec lo ancle.
+ * El `event` viaja por el union `AuditEvent` del frontend, en paridad con el
+ * enum anclado por la spec 1.53.0 (incluye fuc_consulted y session_closed).
  */
 type AuditLogSeed = Omit<AuditLogEntry, 'old' | 'changes' | 'event'> & {
   old?: Record<string, unknown> | null;
@@ -30,6 +28,8 @@ const SUBJECT_TYPE_PENSIONER =
   'App\\Modules\\Pensioners\\Infrastructure\\Persistence\\Models\\Pensioner';
 const SUBJECT_TYPE_RACE =
   'App\\Modules\\Catalogs\\Infrastructure\\Persistence\\Models\\Race';
+const SUBJECT_TYPE_USER =
+  'App\\Modules\\Security\\Infrastructure\\Persistence\\Models\\User';
 
 /**
  * Etiquetas legibles del vocabulario de sujetos (Task 93/D-9303): el backend
@@ -40,6 +40,7 @@ const SUBJECT_LABELS: Record<string, string> = {
   [AUDIT_SUBJECT_TYPE_PERSON]: 'Persona',
   [SUBJECT_TYPE_PENSIONER]: 'Pensionado',
   [SUBJECT_TYPE_RACE]: 'Raza',
+  [SUBJECT_TYPE_USER]: 'Usuario',
 };
 
 // Bitácora append-only (RF-AUD-001): cada entrada replica el AuditLogEntry del
@@ -67,6 +68,7 @@ const auditEntries: AuditLogSeed[] = [
     causer_id: 1,
     subject_type: AUDIT_SUBJECT_TYPE_PERSON,
     subject_id: 1,
+    session_id: 7,
     old: { address: 'Calle 23 #45, Vedado, La Habana' },
     changes: { address: 'Calle 41 #1503, e/ 41 y 43, Playa, La Habana' },
     request_id: '1c7f8a44-2b9e-4d31-a5c8-6e0d4f2b9a77',
@@ -103,6 +105,7 @@ const auditEntries: AuditLogSeed[] = [
     causer_id: 2,
     subject_type: AUDIT_SUBJECT_TYPE_PERSON,
     subject_id: 3,
+    session_id: 5,
     old: { death_date: null, deceased: false },
     changes: { death_date: '2024-03-12', deceased: true },
     request_id: 'b8d2f6a1-3e7c-4b09-8a54-2f6d1c9e3b70',
@@ -182,10 +185,26 @@ const auditEntries: AuditLogSeed[] = [
     causer_id: 1,
     subject_type: null,
     subject_id: null,
+    session_id: 7,
     old: null,
     changes: { query: '85061547812', matched: true },
     request_id: 'c1f4a9d2-8b3e-4d7a-9f06-2e5c7b8a1d43',
     created_at: '2026-12-01T15:30:00.000000Z',
+  },
+  // Task 95 (D-9505/D-9506): el cierre de una sesión propia queda en la
+  // bitácora ANTES de borrar la fila — inicio, motivo y la sesión (D-9502).
+  {
+    id: 331,
+    event: 'session_closed',
+    description: 'session_closed',
+    causer_id: 1,
+    subject_type: SUBJECT_TYPE_USER,
+    subject_id: 1,
+    session_id: 5,
+    old: null,
+    changes: { reason: 'self_revoked', started_at: '2026-12-12T09:00:00.000000Z' },
+    request_id: 'd2c6b0f1-4a7e-4c93-8b51-9f0a3d6e2c74',
+    created_at: '2026-12-16T09:12:00.000000Z',
   },
   ...Array.from({ length: 15 }, (_, i): AuditLogSeed => {
     const id = 400 + i;

@@ -24,6 +24,50 @@ const API_BASE = 'http://localhost:8000/api/v1';
 let failedAttempts = 0;
 let lockUntil: Date | null = null;
 
+// Task 95 (D-9508): sesiones activas propias — una del navegador actual
+// (current), otra de otro equipo y una legada sin origen (D-9514)
+let mySessions: Array<{
+  id: number;
+  started_at: string;
+  last_used_at: string | null;
+  expires_at: string | null;
+  vigente: boolean;
+  current: boolean;
+  origin_ip: string | null;
+  origin_device: string | null;
+}> = [
+  {
+    id: 7,
+    started_at: '2026-12-16T08:00:00.000000Z',
+    last_used_at: '2026-12-16T10:30:00.000000Z',
+    expires_at: null,
+    vigente: true,
+    current: true,
+    origin_ip: '10.20.30.40',
+    origin_device: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SGP/1.0',
+  },
+  {
+    id: 5,
+    started_at: '2026-12-12T09:00:00.000000Z',
+    last_used_at: '2026-12-15T18:12:00.000000Z',
+    expires_at: '2027-01-11T09:00:00.000000Z',
+    vigente: true,
+    current: false,
+    origin_ip: '192.168.5.10',
+    origin_device: 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0',
+  },
+  {
+    id: 3,
+    started_at: '2026-11-02T14:00:00.000000Z',
+    last_used_at: null,
+    expires_at: null,
+    vigente: true,
+    current: false,
+    origin_ip: null,
+    origin_device: null,
+  },
+];
+
 export function resetRateLimitState() {
   failedAttempts = 0;
   lockUntil = null;
@@ -183,6 +227,23 @@ export const authHandlers = [
         },
       },
     });
+  }),
+
+  // Task 95 (D-9508): sesiones ACTIVAS propias — la sesión ES el token
+  // (D-9501), `current` marca la de ESTE request y el origen viaja estampado
+  // (null en filas legadas, D-9514). DELETE cierra UNA sesión: cerrar la
+  // actual equivale al logout; sin If-Match (la fila se auto-muta, D-9511).
+  http.get(`${API_BASE}/auth/sessions`, () => {
+    return HttpResponse.json({ data: mySessions });
+  }),
+  http.delete(`${API_BASE}/auth/sessions/:sessionId`, ({ params }) => {
+    const id = parseInt(params.sessionId as string, 10);
+    const index = mySessions.findIndex((s) => s.id === id);
+    if (index === -1) {
+      return HttpResponse.json({ message: 'Sesión inexistente o ajena.' }, { status: 404 });
+    }
+    mySessions.splice(index, 1);
+    return HttpResponse.json({ message: 'Sesión cerrada.' });
   }),
 
   // GET /auth/me

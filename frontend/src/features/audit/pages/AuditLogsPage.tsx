@@ -316,6 +316,9 @@ export function AuditLogsPage() {
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
                         {e.request_id ? e.request_id.slice(0, 8) : '—'}
+                        {e.session_id != null && (
+                          <span className="ml-1">· ses #{e.session_id}</span>
+                        )}
                       </td>
                     </tr>
                     {expanded && (

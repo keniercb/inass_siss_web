@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/store/auth-store';
 import { TwoFactorSection } from '@/features/auth/components/TwoFactorSection';
+import { SessionsSection } from '@/features/auth/components/SessionsSection';
 
 /**
  * Perfil de la cuenta (Task 94): datos del usuario autenticado + sección de
@@ -45,6 +46,8 @@ export function ProfilePage() {
       </section>
 
       <TwoFactorSection />
+
+      <SessionsSection />
     </div>
   );
 }

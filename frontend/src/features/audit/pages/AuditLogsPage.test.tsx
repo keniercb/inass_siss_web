@@ -91,6 +91,11 @@ describe('AuditLogsPage — listado, filtros y exportación', () => {
     // sujeto (entrada vendor), el «Tipo de objeto» responde «—»
     expect(screen.getAllByText('Consulta FUC').length).toBeGreaterThan(0);
 
+    // Task 95: el cierre de sesiones es un evento de la bitácora y las
+    // entradas HTTP portan la sesión (token) que las ejecutó
+    expect(screen.getAllByText('Sesión cerrada').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/ses #\d/).length).toBeGreaterThan(0);
+
     // Columna «Tipo de objeto»: label del vocabulario, no el FQCN
     expect(screen.getAllByText('Persona').length).toBeGreaterThan(0);
   });

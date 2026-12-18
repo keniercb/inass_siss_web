@@ -33,7 +33,8 @@
     "updated": "Update",
     "deleted": "Deletion",
     "restored": "Restoration",
-    "fuc_consulted": "FUC query"
+    "fuc_consulted": "FUC query",
+    "session_closed": "Session closed"
   },
   "detail": {
     "show": "View details",

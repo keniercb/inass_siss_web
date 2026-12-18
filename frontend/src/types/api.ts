@@ -1459,6 +1459,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sesiones activas propias
+         * @description Task 95 (D-9508, renumerada desde D-9408): las sesiones ACTIVAS de la cuenta autenticada — las filas vivas de personal_access_tokens (la sesión ES el token, D-9501), nacimiento descendente: id (el sessionId que viaja en los Activity), started_at, last_used_at, expires_at auto-descrita (D-9507), vigente, current (la de este request) y el ORIGEN estampado al nacer — origin_ip/origin_device, null en filas legadas (D-9514, la adenda). Solo auth:sanctum: la cuenta gestiona lo suyo, el precedente de /auth/me.
+         */
+        get: operations["authSessionsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cerrar UNA sesión propia
+         * @description Task 95 (D-9508): cierra UNA sesión propia por id de token — la ajena o muerta responde 404 indistinguible (fuga cero); cerrar la ACTUAL equivale al logout. El cierre queda en la bitácora como `session_closed` (reason=self_revoked) con inicio, duración, último uso y origen ANTES de borrar la fila (D-9505/D-9506); idempotente-por-404, sin If-Match (la fila se auto-muta con cada uso, D-9511).
+         */
+        delete: operations["authSessionsDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me": {
         parameters: {
             query?: never;
@@ -1843,6 +1883,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sesiones activas de una cuenta (administrativo)
+         * @description Task 95 (D-9508/D-9516): el Administrador ve las sesiones ACTIVAS de cualquier cuenta — nacimiento descendente, cada una con su ORIGEN estampado al nacer (origin_ip/origin_device, null en legadas): el triage de la cuenta comprometida que hoy es ciego. Requiere users.manage (Administrador).
+         */
+        get: operations["usersSessionsIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Patear UNA sesión de otra cuenta (administrativo)
+         * @description Task 95 (D-9508/D-9516): el Administrador cierra UNA sesión ajena por id — el incidente de la cuenta comprometida se resuelve SIN recurrir al reset de contraseña. El cierre queda en la bitácora como `session_closed` (reason=admin_revoked, causer=el Administrador) con inicio, duración y origen ANTES de borrar la fila; la sesión ajena o muerta responde 404 indistinguible; sin If-Match (la fila se auto-muta con cada uso, D-9511).
+         */
+        delete: operations["usersSessionsDestroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{id}/person": {
         parameters: {
             query?: never;
@@ -1934,7 +2014,7 @@ export interface paths {
         put?: never;
         /**
          * Crear un tramo de incremento
-         * @description Crea el rango de años [min_years, max_years] (NULL max = sin techo) que activa el increment_percent de la regla (Task 75, permiso settings.manage). Reglas desconocidas responden 422 sobre disability_rule_id; los tramos de una misma regla NUNCA se solapan (D-7505) — un rango que cubra años de un tramo existente responde 422.
+         * @description Crea el rango de años [min_years, max_years] (NULL max = sin techo) que activa el increment_percent de la regla (Task 75, permiso settings.manage). Reglas desconocidas responden 422 sobre disability_rule_id; los tramos de una misma regla NUNCA se solapan (D-7505) — un rango que cubra años de un tramo existente responde 422. Task 96 (D-9601): el inicio de un tramo PUEDE ser el final de otro tramo de su misma regla — la adyacencia no es solape (la sonda compara el intervalo semicíerrado [min, max)); el solape real (interior, envolvente, mismo inicio) sigue respondiendo 422.
          */
         post: operations["disabilityIncrementBracketsStore"];
         delete?: never;
@@ -1966,7 +2046,7 @@ export interface paths {
         head?: never;
         /**
          * Actualizar el rango de un tramo
-         * @description PATCH del rango de años (Task 75, permiso settings.manage). El tramo PERTENECE a su regla: la reasignación responde 422 (D-7505 — elimine el tramo y créelo bajo la regla correcta). El rango RESULTANTE se sondea contra los tramos hermanos: un solape responde 422.
+         * @description PATCH del rango de años (Task 75, permiso settings.manage). El tramo PERTENECE a su regla: la reasignación responde 422 (D-7505 — elimine el tramo y créelo bajo la regla correcta). El rango RESULTANTE se sondea contra los tramos hermanos: un solape responde 422. Task 96 (D-9602): el rango resultante goza de la misma adyacencia — su inicio PUEDE ser el final de un hermano.
          */
         patch: operations["disabilityIncrementBracketsUpdate"];
         trace?: never;
@@ -4693,7 +4773,7 @@ export interface components {
         };
         /**
          * Entrada de bitácora
-         * @description Registro append-only de una escritura crítica: autor, sujeto, valores previos y nuevos, y contexto de la solicitud (RF-AUD-001).
+         * @description Registro append-only de una escritura crítica: autor, sujeto, valores previos y nuevos, la SESIÓN que la ejecutó (session_id, Task 95/D-9502) y contexto de la solicitud (RF-AUD-001).
          */
         AuditLogEntry: {
             /**
@@ -4705,7 +4785,7 @@ export interface components {
              * @example updated
              * @enum {string}
              */
-            event?: "created" | "updated" | "deleted" | "restored";
+            event?: "created" | "updated" | "deleted" | "restored" | "fuc_consulted" | "session_closed";
             /** @example updated */
             description?: string;
             /**
@@ -4721,12 +4801,18 @@ export interface components {
              */
             subject_id?: number | null;
             /**
+             * Format: int64
+             * @description Task 95/D-9502: la sesión (token Sanctum) que ejecutó la acción — null fuera de HTTP y en filas legadas
+             * @example 7
+             */
+            session_id?: number | null;
+            /**
              * @description Valores previos de los atributos modificados (nulo en created/restored)
              * @example {"name": "Otra"}
              */
             old?: Record<string, never> | null;
             /**
-             * @description Valores nuevos de los atributos modificados (nulo en deleted)
+             * @description Valores nuevos de los atributos modificados (nulo en deleted); en session_closed porta el metadata del cierre: session_id, started_at, closed_at, duration_seconds, reason, last_used_at, ip, device (Task 95/D-9506)
              * @example {"name": "Otra raza"}
              */
             changes?: Record<string, never> | null;
@@ -4856,7 +4942,7 @@ export interface components {
             };
             /**
              * @description La versión de la spec servida
-             * @example 1.51.0
+             * @example 1.53.0
              */
             version: string;
         };
@@ -4874,6 +4960,50 @@ export interface components {
          */
         TwoFactorActivation: {
             recovery_codes: string[];
+        };
+        /**
+         * Sesión activa
+         * @description Task 95 (D-9508, renumerada desde D-9408): una sesión activa de la cuenta — la fila viva de personal_access_tokens auto-descrita: started_at (el nacimiento), last_used_at (la última actividad real), expires_at (la vigencia estampada al nacer, D-9507), vigente, current (la sesión de ESTE request en el listado propio) y el ORIGEN estampado al nacer (D-9514, la adenda): origin_ip/origin_device null en filas legadas y emisiones fuera de HTTP — nunca se adivina.
+         */
+        SessionEntry: {
+            /**
+             * Format: int64
+             * @description El sessionId que viaja en los Activity (D-9502)
+             * @example 7
+             */
+            id: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-13T09:00:00.000000Z
+             */
+            started_at: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-13T10:30:00.000000Z
+             */
+            last_used_at?: string | null;
+            /**
+             * Format: date-time
+             * @description La vigencia auto-descrita (D-9507); null cuando la config es eterna
+             */
+            expires_at?: string | null;
+            /** @example true */
+            vigente: boolean;
+            /**
+             * @description La sesión de ESTE request (solo en el listado propio)
+             * @example true
+             */
+            current: boolean;
+            /**
+             * @description La ip observada por el servidor al nacer (D-9514); null en legadas
+             * @example 10.20.30.40
+             */
+            origin_ip?: string | null;
+            /**
+             * @description El User-Agent declarado, truncado a 500 — identifica, NUNCA autentica
+             * @example Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+             */
+            origin_device?: string | null;
         };
         /**
          * Usuario
@@ -4965,7 +5095,7 @@ export interface components {
         };
         /**
          * Tramo de incremento de invalidez
-         * @description Task 75: el rango de años [min_years, max_years] (NULL max = sin techo) que activa el incremento de su regla de invalidez. Task 76 (confirmación 5.3): el tramo lleva su PROPIO porciento de incremento anual (annual_increment_percent, NOT NULL DEFAULT 0) — el motor de invalidez atribuye a cada tramo max(0, min(AT, max) − min) años y los multiplica por ese porciento (D-7606). Los tramos de una misma regla NUNCA se solapan (D-7505, sonda semántica 422) y pertenecen a su regla para siempre (la reasignación responde 422).
+         * @description Task 75: el rango de años [min_years, max_years] (NULL max = sin techo) que activa el incremento de su regla de invalidez. Task 76 (confirmación 5.3): el tramo lleva su PROPIO porciento de incremento anual (annual_increment_percent, NOT NULL DEFAULT 0) — el motor de invalidez atribuye a cada tramo max(0, min(AT, max) − min) años y los multiplica por ese porciento (D-7606). Los tramos de una misma regla NUNCA se solapan (D-7505, sonda semántica 422) — el inicio de un tramo PUEDE ser el final de otro (Task 96, D-9601) — y pertenecen a su regla para siempre (la reasignación responde 422).
          */
         DisabilityIncrementBracket: {
             /**
@@ -10722,7 +10852,9 @@ export interface operations {
                 subject_type?: string;
                 /** @description Filtro por id del sujeto */
                 subject_id?: number;
-                event?: "created" | "updated" | "deleted" | "restored";
+                event?: "created" | "updated" | "deleted" | "restored" | "fuc_consulted" | "session_closed";
+                /** @description Task 95/D-9509: aísla la historia completa de UNA sesión (sus acciones + su cierre) */
+                session_id?: number;
                 /** @description Límite inferior inclusive (Y-m-d) */
                 from?: string;
                 /** @description Límite superior inclusive (Y-m-d) */
@@ -10764,7 +10896,9 @@ export interface operations {
                 causer_id?: number;
                 subject_type?: string;
                 subject_id?: number;
-                event?: "created" | "updated" | "deleted" | "restored";
+                event?: "created" | "updated" | "deleted" | "restored" | "fuc_consulted" | "session_closed";
+                /** @description Task 95/D-9509: aísla la historia completa de UNA sesión (sus acciones + su cierre) */
+                session_id?: number;
                 from?: string;
                 to?: string;
             };
@@ -10895,6 +11029,62 @@ export interface operations {
                         };
                     };
                 };
+            };
+        };
+    };
+    authSessionsIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesiones activas, la más reciente primero */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["SessionEntry"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    authSessionsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesión cerrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example Sesión cerrada. */
+                        message?: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Sesión inexistente o ajena (indistinguible) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -11085,6 +11275,13 @@ export interface operations {
                         data?: components["schemas"]["HealthStatus"];
                     };
                 };
+            };
+            /** @description Nunca se emite: el endpoint es público por diseño (la convención exige documentar la respuesta en toda la superficie). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description La base de datos de negocio está abajo (down) */
             503: {
@@ -11399,20 +11596,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Token ausente, inválido o revocado */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description El factor ya está activo (typed errors por campo) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
         };
     };
     auth2faActivate: {
@@ -11442,20 +11627,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Token ausente, inválido o revocado */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No hay alta pendiente o el código es inválido (typed errors por campo) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
         };
     };
     auth2faVerify: {
@@ -11500,13 +11673,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Payload inválido (campos requeridos o con formato incorrecto) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+            422: components["responses"]["ValidationError"];
         };
     };
     usersIndex: {
@@ -11891,22 +12058,79 @@ export interface operations {
                     };
                 };
             };
-            /** @description Cuenta inexistente */
+            401: components["responses"]["Unauthorized"];
+            /** @description Cuenta inexistente o desactivada */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description If-Match desactualizado (typed stale) */
-            409: {
+            409: components["responses"]["StaleResource"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    usersSessionsIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesiones activas de la cuenta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["SessionEntry"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Cuenta inexistente o desactivada */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description If-Match ausente */
-            428: {
+        };
+    };
+    usersSessionsDestroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                sessionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesión cerrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example Sesión cerrada. */
+                        message?: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Cuenta o sesión inexistente (indistinguible) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
