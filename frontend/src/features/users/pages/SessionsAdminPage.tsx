@@ -15,7 +15,7 @@ type User = components['schemas']['User'];
 
 /**
  * Administración global de sesiones (Task 95/D-9516): el Administrador busca
- * una cuenta y abre su triage de sesiones activas — ver origen y PATEAR la
+ * una cuenta y abre su triage de sesiones activas — ver origen y CERRAR la
  * comprometida sin recurrir al reset de contraseña.
  *
  * El contrato 1.53.0 no expone un listado global de sesiones de servidor:

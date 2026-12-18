@@ -158,14 +158,14 @@ export function useResetUser2fa() {
 }
 
 /**
- * DELETE /users/{id}/sessions/{sessionId} — patear UNA sesión ajena
+ * DELETE /users/{id}/sessions/{sessionId} — cerrar UNA sesión ajena
  * (Task 95/D-9508/D-9516, permiso `users.manage`): el incidente de la cuenta
  * comprometida se resuelve sin recurrir al reset de contraseña. Sin If-Match
  * (D-9511); queda en la bitácora como `session_closed` (reason=admin_revoked,
  * causer=el Administrador). La sesión ajena o muerta responde 404
  * indistinguible.
  */
-export function useKickUserSession() {
+export function useCloseUserSession() {
   const qc = useQueryClient();
   const { t } = useTranslation('users');
   const toast = useToast();

@@ -90,20 +90,18 @@
     "started": "Iniciada",
     "last_used": "Último uso",
     "expires": "Expira",
-    "kick": "Patear",
-    "kick_title": "Patear sesión",
-    "kick_confirm": "Se cerrará esta sesión del usuario. Si era una sesión comprometida, el acceso queda cortado.",
-    "confirm_button": "Patear",
     "success": "Sesión cerrada correctamente",
     "error": "Ocurrió un error al cerrar la sesión",
     "empty": "Sin sesiones activas",
     "page_title": "Administración de sesiones",
-    "page_description": "Busca una cuenta y administra sus sesiones activas: verifica el origen y patea la sesión comprometida.",
+    "page_description": "Busca una cuenta y administra sus sesiones activas: verifica el origen y cierra la sesión comprometida.",
     "search_placeholder": "Buscar cuenta por nombre o correo…",
     "search_empty": "Sin cuentas que coincidan con la búsqueda",
     "account": "Cuenta",
     "roles": "Roles",
     "open": "Ver sesiones",
-    "no_permission": "No tiene permiso para administrar sesiones."
+    "no_permission": "No tiene permiso para administrar sesiones.",
+    "close_session": "Cerrar sesión",
+    "close_confirm": "Se cerrará esta sesión del usuario. Si era una sesión comprometida, el acceso queda cortado."
   }
 }

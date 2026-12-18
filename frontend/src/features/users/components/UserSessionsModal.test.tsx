@@ -8,7 +8,7 @@ import { server } from '@/mocks/server';
 
 /**
  * Modal administrativo de sesiones de una cuenta (Task 95/D-9516): el triage
- * de la cuenta comprometida — listar con origen y PATEAR la comprometida.
+ * de la cuenta comprometida — listar con origen y CERRAR la comprometida.
  * El DELETE nunca lleva If-Match (D-9511) y el listado se refresca tras el
  * pateo.
  */
@@ -77,11 +77,11 @@ describe('UserSessionsModal — triage administrativo de sesiones (Task 95)', ()
     // Las dos sesiones del triage, con su origen
     expect(await screen.findByText('Chrome comprometido')).toBeInTheDocument();
 
-    // Patear la comprometida: confirmación en dos pasos
-    const kickButtons = screen.getAllByRole('button', { name: /Patear/ });
-    await user.click(kickButtons[0]!);
+    // Cerrar la comprometida: confirmación en dos pasos
+    const closeButtons = screen.getAllByRole('button', { name: /Cerrar sesión/ });
+    await user.click(closeButtons[0]!);
     expect(screen.getByText(/acceso queda cortado/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^Patear$/ }));
+    await user.click(screen.getByRole('button', { name: /^Cerrar sesión$/ }));
 
     await waitFor(() => {
       expect(deleteCalls.length).toBe(1);
